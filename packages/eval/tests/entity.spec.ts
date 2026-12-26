@@ -64,3 +64,12 @@ test('navigating in the app never shows the previous entity under the new ID', a
   const q10 = fixtures.find(f => f.id === 'Q10')!;
   expect(states.filter(s => s.startsWith('Q10 true')).every(s => s === `Q10 true ${q10.statements}`)).toBe(true);
 });
+
+for (const backend of [ 'a', 'b' ]) {
+  test(`an entity outside the snapshot says so on backend ${backend}`, async({ page }) => {
+    await blockWikidata(page);
+    await page.goto(`./?backend=${backend}#/entity/Q999999`);
+    await expect(page.locator('main[data-entity="Q999999"]')).toHaveAttribute('data-ready', 'error', { timeout: 60_000 });
+    await expect(page.locator('main .notice')).toContainText('not in the snapshot');
+  });
+}

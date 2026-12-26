@@ -2,8 +2,10 @@ import type * as RDF from '@rdfjs/types';
 import type { Backend } from './config.ts';
 import { config, iri } from './config.ts';
 import type { Source } from './engine.ts';
-import { getEngine, localSource, select, term, wikidataSource } from './engine.ts';
+import { EntityLoadError, getEngine, localSource, select, term, wikidataSource } from './engine.ts';
 import { mark } from './log.ts';
+
+export { EntityLoadError } from './engine.ts';
 
 export const WB = 'http://wikiba.se/ontology#';
 
@@ -257,6 +259,9 @@ export async function loadEntity(id: string, backend: Backend): Promise<EntityVi
   const source = await localSource(backend, id);
   const sources = [ source ];
   const own = await select('entity-describe', { entity: term.iri(iri.entity(id)) }, sources);
+  if (own.length === 0) {
+    throw new EntityLoadError(`No triples for ${id}`, true);
+  }
   const view: EntityView = {
     id,
     labels: [],

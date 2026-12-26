@@ -35,6 +35,15 @@ export type Source = RDF.Source | { type: string; value: string };
 
 const documents = new Map<string, Promise<RDF.Source>>();
 
+export class EntityLoadError extends Error {
+  public readonly missing: boolean;
+
+  public constructor(message: string, missing: boolean) {
+    super(message);
+    this.missing = missing;
+  }
+}
+
 /**
  * Backend A: one Turtle document per entity, downloaded once and kept as an in-memory RDF/JS source,
  * so that the several queries of a page neither download nor parse it again.
@@ -43,9 +52,14 @@ function documentSource(id: string): Promise<RDF.Source> {
   let doc = documents.get(id);
   if (!doc) {
     doc = (async() => {
-      const res = await loggedFetch(dataUrl(`entity/${id}.ttl`));
+      const url = dataUrl(`entity/${id}.ttl`);
+      let res = await loggedFetch(url);
+      // Static hosts occasionally answer 5xx; one retry hides most of those.
+      if (res.status >= 500) {
+        res = await loggedFetch(url);
+      }
       if (!res.ok) {
-        throw new Error(`HTTP ${res.status} for entity/${id}.ttl`);
+        throw new EntityLoadError(`HTTP ${res.status} for entity/${id}.ttl`, res.status === 404);
       }
       const { Parser, Store } = await import('n3');
       const store = new Store();

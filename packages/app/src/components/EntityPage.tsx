@@ -3,7 +3,7 @@ import type { Backend } from '../config.ts';
 import { config, iri, livePage } from '../config.ts';
 import { mark } from '../log.ts';
 import type { EntityView, LinkingEntity, Literal, Statement, WikidataPanel as Panel } from '../model.ts';
-import { loadEntity, loadExternalLabels, loadWhatLinksHere, loadWikidataPanel, pick } from '../model.ts';
+import { EntityLoadError, loadEntity, loadExternalLabels, loadWhatLinksHere, loadWikidataPanel, pick } from '../model.ts';
 import { EntityLink, SnakValue } from './Value.tsx';
 
 const RANK_ORDER = { preferred: 0, normal: 1, deprecated: 2 };
@@ -211,7 +211,7 @@ function WhatLinksHere(props: { id: string; backend: Backend; lang: string }) {
 export function EntityPage(props: { id: string; backend: Backend; lang: string; snapshotDate?: string }) {
   const { id, backend, lang } = props;
   const [ view, setView ] = useState<EntityView | undefined>();
-  const [ error, setError ] = useState<string | undefined>();
+  const [ error, setError ] = useState<{ message: string; missing: boolean } | undefined>();
   const [ external, setExternal ] = useState(new Map<string, string>());
   useEffect(() => {
     let cancelled = false;
@@ -236,7 +236,7 @@ export function EntityPage(props: { id: string; backend: Backend; lang: string; 
           }
         }, () => mark('wikidata:labels-error'));
       }
-    }, (e: Error) => !cancelled && setError(e.message));
+    }, (e: Error) => !cancelled && setError({ message: e.message, missing: e instanceof EntityLoadError && e.missing }));
     return () => {
       cancelled = true;
     };
@@ -249,7 +249,12 @@ export function EntityPage(props: { id: string; backend: Backend; lang: string; 
   }, [ view ]);
 
   if (error) {
-    return <main class="entity" data-entity={id} data-ready="error"><h1>{id}</h1><p class="notice">This entity is not in the snapshot. ({error})</p></main>;
+    return (
+      <main class="entity" data-entity={id} data-ready="error">
+        <h1>{id}</h1>
+        <p class="notice">{error.missing ? 'This entity is not in the snapshot.' : 'The entity could not be loaded. Reloading may help.'} ({error.message})</p>
+      </main>
+    );
   }
   if (!view) {
     return <main class="entity" data-entity={id} data-ready="loading"><h1>{id}</h1><p class="muted">Loading…</p></main>;

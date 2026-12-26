@@ -16,7 +16,7 @@ on measured values or as taken from documentation.
 | --- | --- |
 | M1 snapshot | Done. 50 of 50 sampled entities equal live data. The query service check was impossible (HTTP 502) |
 | M2 entity documents | Done. 3,284 of 3,284 parse, 50 of 50 complete |
-| M3 reader on backend A | Done. 56 of 56 tests pass on a plain static server |
+| M3 reader on backend A | Done. 58 of 58 tests pass on a plain static server and on GitHub Pages |
 | M4 search | Done. All three targets met |
 | M5 federation F1, F2, F3 | Done, with the caveats above. F1 only occurs in the panel in this instance |
 | M6 backend B | Done. The suite passes with `?backend=b`. Too slow on 4G |
@@ -85,7 +85,7 @@ to, so that a page needs no second request.
 
 ## M3: reader app on backend A
 
-The Playwright suite (`npm test`) runs 56 tests against the plain static server. All 56 pass on the full snapshot,
+The Playwright suite (`npm test`) runs 58 tests against the plain static server. All 58 pass on the full snapshot,
 including the 20 fixture entities on both backends, compared with live counts:
 
 | Entity | Statements | Qualifiers | References | Features covered |

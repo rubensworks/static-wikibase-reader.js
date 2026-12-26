@@ -52,6 +52,7 @@ function documentSource(id: string): Promise<RDF.Source> {
   let doc = documents.get(id);
   if (!doc) {
     doc = (async() => {
+      const libraries = Promise.all([ import('n3'), import('rdf-stores') ]);
       const url = dataUrl(`entity/${id}.ttl`);
       let res = await loggedFetch(url);
       // Static hosts occasionally answer 5xx; one retry hides most of those.
@@ -61,8 +62,8 @@ function documentSource(id: string): Promise<RDF.Source> {
       if (!res.ok) {
         throw new EntityLoadError(`HTTP ${res.status} for entity/${id}.ttl`, res.status === 404);
       }
-      const { Parser, Store } = await import('n3');
-      const store = new Store();
+      const [ { Parser }, { RdfStore } ] = await libraries;
+      const store = RdfStore.createDefault();
       store.addQuads(new Parser({ format: 'text/turtle' }).parse(await res.text()));
       return store as unknown as RDF.Source;
     })();

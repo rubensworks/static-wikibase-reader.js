@@ -200,6 +200,13 @@ internet through the same proxy as the live wiki, so this is the fairer comparis
   as long as the live wiki. The local 513 ms only reflected the near-zero latency of localhost. Even unthrottled, warm loads
   transferred 1.5 MB, so the browser cache barely helped (see the hdt-js findings).
 
+### Store for backend A
+
+All tables above were measured with N3's in-memory `Store` behind Comunica. Afterwards, backend A switched to
+rdf-stores 2.11.0, which Comunica already bundles, so the JavaScript did not grow. In-app navigation became about
+6 ms faster (33.4 to 26.9 ms p50, unthrottled). Cold loads did not improve. Raw data and a store benchmark are in
+`packages/eval/results/store/`.
+
 ## M4: search
 
 Measured at 12:23 UTC, unthrottled. Setup as above. 100 labels drawn with a fixed seed from the English labels;

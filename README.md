@@ -14,7 +14,7 @@ a Wikibase about Wikibase instances, hosted on Wikibase Cloud.
 - **Source:** every item and property of <https://wikibase.world/>, fetched one entity at a time from
   `Special:EntityData/<id>.ttl?flavor=dump`, because the instance offers no dump and its query service answered
   HTTP 502 during this work.
-- **Snapshot date:** SNAPSHOT_DATE (UTC). The exact start and end times, entity and triple counts, and
+- **Snapshot date:** 2026-12-26, fetched between 09:29 and 10:58 UTC. The exact start and end times, entity and triple counts, and
   tool versions are in [`snapshot/manifest.json`](snapshot/manifest.json).
 - **License of the data:** [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), as every entity
   document of the instance states (`cc:license`). The pipeline refuses to build if any entity carries another license.
@@ -44,7 +44,7 @@ The snapshot is a copy. For current data, follow the "View the live entity" link
 See [`docs/results.md`](docs/results.md) for every number, the hardware, network and date they were taken on,
 and the negative results. [`docs/feasibility.md`](docs/feasibility.md) records the M0 checks and decisions.
 
-RESULTS_SUMMARY
+The measurements are in progress; this section will summarize them.
 
 ## Repository layout
 

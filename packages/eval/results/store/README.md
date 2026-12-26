@@ -21,6 +21,9 @@ The statement counts are equal in all runs. The JavaScript is the same size with
 | rdf-stores `createDefault` | 1,246 | 1,845 |
 | rdf-stores `createOrdered` | 1,436 | 1,368 |
 
-The store work is 3 to 5 times faster, but on a page it is a few milliseconds. In-app navigation gets about 6 ms
+A second run gave 4,818 / 4,098 ms for N3, 1,010 / 1,610 ms for `createDefault` and 1,247 / 1,307 ms for
+`createOrdered`: the absolute times vary between runs, the ratios hold.
+
+The store work is 2.5 to 5 times faster, but on a page it is a few milliseconds. In-app navigation gets about 6 ms
 (18%) faster unthrottled. Cold loads are dominated by loading Comunica and do not improve; unthrottled they were about
 15 ms slower, which may be the extra chunk or run-to-run noise.

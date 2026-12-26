@@ -1,0 +1,86 @@
+{
+  "id": "wikibase-world",
+  "name": "Wikibase World",
+  "siteUrl": "https://wikibase.world",
+  "apiUrl": "https://wikibase.world/w/api.php",
+  "entityDataUrl": "https://wikibase.world/wiki/Special:EntityData/",
+  "entityPageUrl": "https://wikibase.world/wiki/Special:EntityPage/",
+  "entityPages": {
+    "Q": "https://wikibase.world/wiki/Item:",
+    "P": "https://wikibase.world/wiki/Property:"
+  },
+  "searchApiUrl": "https://wikibase.world/w/api.php?action=wbsearchentities&format=json&type=item&limit=7",
+  "queryServiceUrl": "https://wikibase.world/query/sparql",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "rdf": {
+    "entity": "https://wikibase.world/entity/",
+    "prop": "https://wikibase.world/prop/",
+    "statement": "https://wikibase.world/entity/statement/",
+    "reference": "https://wikibase.world/reference/",
+    "value": "https://wikibase.world/value/",
+    "entityData": "https://wikibase.world/wiki/Special:EntityData/",
+    "unitless": "http://www.wikidata.org/entity/Q199"
+  },
+  "languages": [
+    "en"
+  ],
+  "fallbackLanguages": [
+    "en",
+    "en-gb",
+    "mul"
+  ],
+  "formatterUrlProperty": "P16",
+  "wikidata": {
+    "sparqlEndpoint": "https://query.wikidata.org/sparql",
+    "entityBase": "http://www.wikidata.org/entity/",
+    "pageBase": "https://www.wikidata.org/wiki/",
+    "link": {
+      "pattern": "string-id",
+      "property": "P36"
+    },
+    "panelProperties": [
+      "P31",
+      "P17",
+      "P571",
+      "P856",
+      "P18",
+      "P625",
+      "P154"
+    ],
+    "directPropertyBase": "http://www.wikidata.org/prop/direct/",
+    "languageTag": "en"
+  },
+  "fetch": {
+    "userAgent": "static-wikibase-reader-poc/0.1 (+https://github.com/rubensworks/static-wikibase-reader.js)",
+    "delayMs": 2000,
+    "maxRetries": 5
+  },
+  "lists": [
+    {
+      "id": "hosts-by-country",
+      "query": "wikidata-list",
+      "title": "Wikibase hosts by country, from Wikidata",
+      "description": "Local items that are an instance of Wikibase host, with the country that Wikidata records for their counterpart. The class comes from the snapshot; the country exists only in Wikidata.",
+      "instanceOfProperty": "P3",
+      "class": "Q11",
+      "wikidataPredicate": "http://www.wikidata.org/prop/direct/P17",
+      "valueHeading": "Country (Wikidata)",
+      "order": "ASC"
+    },
+    {
+      "id": "linked-by-inception",
+      "query": "wikidata-list-ranked",
+      "title": "Linked items by inception date, from Wikidata",
+      "description": "Every local item with a Wikidata counterpart that has an inception date on Wikidata, oldest first. The link comes from the snapshot; the inception date exists only in Wikidata.",
+      "wikidataPredicate": "http://www.wikidata.org/prop/direct/P571",
+      "order": "ASC",
+      "valueHeading": "Inception (Wikidata)"
+    }
+  ],
+  "hdt": {
+    "maxRequests": 6,
+    "readCost": 16384,
+    "dictionaryPageSize": 4096,
+    "pageSize": 4096
+  }
+}

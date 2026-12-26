@@ -1,0 +1,16 @@
+{
+  "note": "Second negative F3 measurement. The list sorted linked items by wikibase:sitelinks on Wikidata. The snapshot also contains wikibase:sitelinks (on its Special:EntityData dataset nodes), so ASK-based source selection kept both sources for that pattern. With two sources per pattern, Comunica bind-joined each local item into Wikidata with its own request instead of VALUES blocks. After this, the list was switched to a Wikidata-only predicate (P571).",
+  "date": "2026-12-26T10:00Z",
+  "snapshot": "partial, about 1,150 entities (fetch in progress)",
+  "browser": "headless Chromium 147 (Playwright 1.63.0), unthrottled, cloud container",
+  "runs": [
+    { "serviceDescription": "downloaded (19.6 MB)", "wallClockMs": 5501, "wikidataRequests": 141, "wikidataBytes": 21217236, "rows": 93 },
+    { "serviceDescription": "skipped by the app's fetch layer", "wallClockMs": 32197, "wikidataRequests": 140, "wikidataBytes": 25816, "rows": 93 }
+  ],
+  "serviceDescription": {
+    "url": "https://query.wikidata.org/sparql (GET without query)",
+    "turtleBytes": 19638252,
+    "turtleSeconds": 24.2,
+    "cause": "@comunica/actor-query-source-dereference-link-force-sparql only skips metadata dereferencing when there is exactly one query source"
+  }
+}

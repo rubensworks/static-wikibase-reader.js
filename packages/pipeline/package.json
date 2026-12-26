@@ -1,0 +1,23 @@
+{
+  "name": "@swr/pipeline",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "bin": {
+    "swr-pipeline": "src/cli.ts"
+  },
+  "scripts": {
+    "cli": "node src/cli.ts"
+  },
+  "dependencies": {
+    "hdt-js": "git+https://github.com/rubensworks/hdt.js.git#861a3f08e24437fc2d3418b139e453ef69a82bd4",
+    "n3": "2.13.12",
+    "pagefind": "1.6.0",
+    "rdf-data-factory": "2.1.0"
+  },
+  "devDependencies": {
+    "@types/n3": "1.26.6",
+    "@types/node": "22.20.8",
+    "typescript": "6.0.3"
+  }
+}

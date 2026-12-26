@@ -1,0 +1,9 @@
+# Labels of a batch of entities in any language, and for properties their datatype and formatter URL.
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX wikibase: <http://wikiba.se/ontology#>
+SELECT ?entity ?kind ?value WHERE {
+  VALUES ?entity { {{values}} }
+  { ?entity rdfs:label ?value . BIND("label" AS ?kind) }
+  UNION { ?entity wikibase:propertyType ?value . BIND("datatype" AS ?kind) }
+  UNION { ?entity {{formatterPredicate}} ?value . BIND("formatter" AS ?kind) }
+}

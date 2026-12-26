@@ -1,0 +1,10 @@
+# F2: facts about the counterpart of a local entity. No SERVICE clause: source selection decides where each pattern goes.
+# {{linkPredicate}} is the direct-claim predicate of the link property, resolved from the data beforehand.
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?counterpart ?property ?value ?valueLabel WHERE {
+  {{entity}} {{linkPredicate}} ?id .
+  BIND(IRI(CONCAT({{wikidataEntityBase}}, STR(?id))) AS ?counterpart)
+  VALUES ?property { {{panelProperties}} }
+  ?counterpart ?property ?value .
+  OPTIONAL { ?value rdfs:label ?valueLabel . FILTER(LANG(?valueLabel) = {{lang}}) }
+}

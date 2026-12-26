@@ -1,0 +1,12 @@
+node_modules/
+dist/
+site/
+snapshot/raw/
+snapshot/*.nt
+snapshot/state.json
+test-results/
+playwright-report/
+*.log
+.DS_Store
+packages/app/public/data/
+packages/app/public/pagefind/

@@ -1,0 +1,7 @@
+# Entities with a statement whose value is this entity. Needs a source that answers ?s ?p <o> patterns.
+PREFIX wikibase: <http://wikiba.se/ontology#>
+SELECT DISTINCT ?entity ?property WHERE {
+  ?entity ?direct {{entity}} .
+  ?property wikibase:directClaim ?direct .
+}
+LIMIT 500

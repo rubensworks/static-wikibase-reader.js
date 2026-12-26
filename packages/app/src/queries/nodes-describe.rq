@@ -1,0 +1,5 @@
+# All triples of a batch of statement, reference or value nodes.
+SELECT ?s ?p ?o WHERE {
+  VALUES ?s { {{values}} }
+  ?s ?p ?o .
+}

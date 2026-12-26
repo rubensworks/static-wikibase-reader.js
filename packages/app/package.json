@@ -1,0 +1,27 @@
+{
+  "name": "@swr/app",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "comunica": "comunica-compile-config comunica/config.json urn:comunica:default:init/actors#query > src/comunica-engine.cjs"
+  },
+  "dependencies": {
+    "@comunica/actor-init-query": "5.6.1",
+    "@comunica/query-sparql": "5.6.1",
+    "hdt-js": "git+https://github.com/rubensworks/hdt.js.git#861a3f08e24437fc2d3418b139e453ef69a82bd4",
+    "n3": "2.13.12",
+    "preact": "11.3.0"
+  },
+  "devDependencies": {
+    "vite": "8.4.6",
+    "typescript": "6.0.3"
+  },
+  "lsd:module": "https://linkedsoftwaredependencies.org/bundles/npm/@swr/app",
+  "lsd:importPaths": {
+    "https://linkedsoftwaredependencies.org/bundles/npm/@swr/app/^0.0.0/comunica/": "comunica/"
+  }
+}

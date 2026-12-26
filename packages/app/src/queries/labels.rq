@@ -1,0 +1,6 @@
+# Labels of a batch of entities, in any language. The app picks one through its fallback chain.
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?entity ?label WHERE {
+  VALUES ?entity { {{values}} }
+  ?entity rdfs:label ?label .
+}

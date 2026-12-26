@@ -1,0 +1,27 @@
+{
+  "name": "static-wikibase-reader",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Read-only reader for a Wikibase that runs in the browser over static files, federated with Wikidata",
+  "license": "MIT",
+  "type": "module",
+  "workspaces": [
+    "packages/pipeline",
+    "packages/app",
+    "packages/eval"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "snapshot": "npm run -w packages/pipeline cli -- snapshot",
+    "normalize": "npm run -w packages/pipeline cli -- normalize",
+    "verify": "npm run -w packages/pipeline cli -- verify",
+    "build:data": "npm run -w packages/pipeline cli -- build",
+    "build:app": "npm run -w packages/app build",
+    "build": "npm run build:data && npm run build:app",
+    "serve": "node packages/eval/serve.mjs packages/app/dist 4180",
+    "typecheck": "tsc -p packages/pipeline && tsc -p packages/app && tsc -p packages/eval",
+    "test": "npm run -w packages/eval test"
+  }
+}

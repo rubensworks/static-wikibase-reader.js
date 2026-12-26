@@ -1,0 +1,6 @@
+target,profile,cache,id,ok,ready_ms,ready_wall_ms,dcl_ms,settled_wall_ms,settled,statements,wikidata_state,ready_requests,ready_bytes,total_requests,total_bytes,total_cached,total_failed,total_app_requests,total_app_bytes,total_hdt_requests,total_hdt_bytes,app_doc_requests,app_hdt_requests,app_wikidata_requests,app_wikidata_cached
+b,4g,cold,Q10,true,18984.2,19095,440.7,19362,true,2,none,76,3072974,76,3106131,4,0,9,460280,67,2645851,0,71,0,0
+b,4g,cold,Q567,true,19098.6,19579,432.9,19607,true,26,none,73,3065900,73,3065900,4,0,9,460280,64,2605620,0,68,0,0
+b,4g,cold,Q375,true,19443.3,19577,433.7,19604,true,25,none,78,3098068,78,3098068,4,0,9,460280,69,2637788,0,73,0,0
+b,4g,cold,Q562,true,18989.6,19069,431.1,19098,true,26,none,70,3020109,70,3020109,5,0,9,460280,61,2559829,0,66,0,0
+b,4g,cold,Q945,true,20328.5,20574,441.2,20604,true,20,none,80,3171480,80,3171480,5,0,9,460280,71,2711200,0,76,0,0

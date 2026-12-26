@@ -1,0 +1,45 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { expect, test } from '@playwright/test';
+import { blockWikidata, counts, fixtures } from './helpers.ts';
+
+test('no query uses a SERVICE clause', () => {
+  const dir = resolve(import.meta.dirname, '../../app/src/queries');
+  for (const file of readdirSync(dir)) {
+    const text = readFileSync(resolve(dir, file), 'utf8').replace(/#.*$/gmu, '');
+    expect(text, file).not.toMatch(/\bSERVICE\b/iu);
+  }
+});
+
+test('F2: the From Wikidata panel joins the counterpart', async({ page }) => {
+  await page.goto('./#/entity/Q1');
+  await expect(page.locator('.wikidata')).toHaveAttribute('data-wikidata', 'ready', { timeout: 60_000 });
+  await expect(page.locator('.wikidata')).toContainText('Q2013');
+  const summary = await page.evaluate(() => window.__swr.summary());
+  expect(summary.wikidata.requests).toBeGreaterThan(0);
+  expect(summary['entity-doc'].requests).toBe(1);
+});
+
+test('F1: Wikidata units get labels', async({ page }) => {
+  await page.goto('./#/entity/Q1');
+  await expect(page.locator('main')).toHaveAttribute('data-ready', 'true');
+  await expect.poll(() => page.evaluate(() => window.__swr.marks.some((m: { name: string }) => m.name === 'wikidata:labels')), { timeout: 60_000 }).toBe(true);
+});
+
+test('pages render completely with Wikidata unreachable', async({ page }) => {
+  await blockWikidata(page);
+  await page.goto('./#/entity/Q1');
+  await expect(page.locator('main')).toHaveAttribute('data-ready', 'true');
+  await expect(page.locator('.wikidata')).toHaveAttribute('data-wikidata', 'error', { timeout: 60_000 });
+  await expect(page.locator('.wikidata .notice')).toBeVisible();
+  const q1 = fixtures.find(f => f.id === 'Q1')!;
+  expect((await counts(page)).statements).toBe(q1.statements);
+});
+
+test('every request is logged per source', async({ page }) => {
+  await page.goto('./#/entity/Q1');
+  await expect(page.locator('.wikidata')).toHaveAttribute('data-wikidata', /ready|error/u, { timeout: 60_000 });
+  const log = await page.evaluate(() => window.__swr.requests);
+  expect(new Set(log.map(r => r.source))).toContain('entity-doc');
+  expect(log.every(r => typeof r.bytes === 'number')).toBe(true);
+});

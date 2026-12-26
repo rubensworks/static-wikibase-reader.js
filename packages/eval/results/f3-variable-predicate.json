@@ -1,0 +1,13 @@
+{
+  "note": "First F3 attempt, kept as a measured negative result. The federated list query discovered the link and class predicates inside the same query through wikibase:directClaim, so the patterns ?item ?link ?id and ?item ?instanceOf <Q10> had variable predicates during planning. Comunica could not prune Wikidata for them and bind-joined every local binding into both sources one request at a time.",
+  "date": "2026-12-26T09:49Z",
+  "snapshot": "partial, 1,148 entities (fetch in progress)",
+  "browser": "headless Chromium 147 (Playwright 1.63.0), unthrottled, cloud container",
+  "query": "packages/app/src/queries/wikidata-list.rq as of that time (variable predicates)",
+  "wallClockMs": 24194,
+  "wikidataRequests": 830,
+  "wikidataBytes": 69815,
+  "hdtRequests": 36,
+  "hdtBytes": 2979168,
+  "rows": 0
+}

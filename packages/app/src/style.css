@@ -1,0 +1,291 @@
+:root {
+  --fg: #202122;
+  --muted: #54595d;
+  --line: #c8ccd1;
+  --soft: #f8f9fa;
+  --link: #3366cc;
+  --accent: #36c;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--fg);
+  line-height: 1.5;
+}
+
+body {
+  margin: 0;
+}
+
+a {
+  color: var(--link);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.site-header {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  padding: 0.6rem 1.2rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--soft);
+  flex-wrap: wrap;
+}
+
+.brand {
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.backend {
+  margin-left: auto;
+  font-size: 0.85rem;
+}
+
+.search {
+  position: relative;
+  flex: 1 1 22rem;
+  max-width: 36rem;
+}
+
+.search input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  font-size: 1rem;
+}
+
+.suggestions {
+  position: absolute;
+  z-index: 10;
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: white;
+  border: 1px solid var(--line);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 15%);
+}
+
+.suggestions li {
+  padding: 0.35rem 0.6rem;
+  cursor: pointer;
+}
+
+.suggestions li.active {
+  background: #eaf3ff;
+}
+
+.s-desc {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+main {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 1rem 1.2rem 2rem;
+}
+
+h1 {
+  font-family: "Linux Libertine", Georgia, serif;
+  font-weight: normal;
+  font-size: 1.9rem;
+  margin: 0.4rem 0;
+}
+
+h2 {
+  font-size: 1.2rem;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 0.2rem;
+  margin-top: 1.6rem;
+}
+
+.id {
+  color: var(--muted);
+  font-size: 0.8em;
+}
+
+.description {
+  margin: 0.2rem 0;
+}
+
+.aliases {
+  color: var(--muted);
+  font-size: 0.9rem;
+  margin: 0.2rem 0;
+}
+
+.entity-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 18rem;
+  gap: 1.5rem;
+}
+
+@media (max-width: 800px) {
+  .entity-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.statement-group {
+  display: grid;
+  grid-template-columns: 12rem minmax(0, 1fr);
+  border: 1px solid var(--line);
+  margin-bottom: 0.6rem;
+}
+
+.statement-group .property {
+  background: #eaecf0;
+  padding: 0.5rem;
+  font-weight: 600;
+}
+
+.statement {
+  padding: 0.45rem 0.6rem;
+  border-bottom: 1px solid #eaecf0;
+}
+
+.statement:last-child {
+  border-bottom: 0;
+}
+
+.rank {
+  display: inline-block;
+  width: 1rem;
+  color: var(--muted);
+  font-size: 0.7rem;
+}
+
+.rank-deprecated .main-value {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+.qualifiers,
+.reference {
+  list-style: none;
+  margin: 0.25rem 0 0 1rem;
+  padding: 0;
+  font-size: 0.9rem;
+}
+
+.qualifiers li,
+.reference li {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.qualifiers .values {
+  display: flex;
+  flex-direction: column;
+}
+
+.references {
+  margin: 0.3rem 0 0 1rem;
+  font-size: 0.85rem;
+}
+
+.references summary {
+  cursor: pointer;
+  color: var(--link);
+}
+
+.reference {
+  border-left: 3px solid #eaecf0;
+  padding-left: 0.5rem;
+  margin-top: 0.3rem;
+}
+
+.special {
+  font-style: italic;
+  color: var(--muted);
+}
+
+.lang {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.no-label {
+  font-style: italic;
+}
+
+.wikidata {
+  border: 1px solid var(--line);
+  background: var(--soft);
+  padding: 0 0.8rem 0.8rem;
+  align-self: start;
+  font-size: 0.9rem;
+}
+
+.wikidata h2 {
+  margin-top: 0.6rem;
+}
+
+.wikidata dt {
+  font-weight: 600;
+}
+
+.wikidata dd {
+  margin: 0 0 0.4rem;
+  display: flex;
+  flex-direction: column;
+}
+
+.wd-image {
+  max-width: 100%;
+  max-height: 12rem;
+}
+
+.notice {
+  background: #fef6e7;
+  border: 1px solid #fc3;
+  padding: 0.5rem 0.7rem;
+}
+
+.link-list {
+  columns: 2;
+  font-size: 0.9rem;
+}
+
+.entity-footer {
+  margin-top: 2rem;
+  font-size: 0.85rem;
+}
+
+.site-footer {
+  border-top: 1px solid var(--line);
+  padding: 0.6rem 1.2rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+th,
+td {
+  border: 1px solid var(--line);
+  padding: 0.3rem 0.5rem;
+  text-align: left;
+}
+
+th {
+  background: #eaecf0;
+}
+
+button {
+  font: inherit;
+  padding: 0.3rem 0.7rem;
+}

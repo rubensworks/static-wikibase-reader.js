@@ -1,0 +1,13 @@
+# F3: local items of a class, joined with a fact that only Wikidata holds, in one query over both sources.
+# Predicates are resolved from the data beforehand, so that every pattern is concrete enough for source selection.
+# The label is OPTIONAL so that it is always looked up for bound values, never as an open pattern.
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?item ?label ?counterpart ?value ?valueLabel WHERE {
+  ?item {{instanceOfPredicate}} {{class}} ;
+    {{linkPredicate}} ?id .
+  OPTIONAL { ?item rdfs:label ?label . FILTER(LANG(?label) = {{lang}}) }
+  BIND(IRI(CONCAT({{wikidataEntityBase}}, STR(?id))) AS ?counterpart)
+  ?counterpart {{wikidataPredicate}} ?value .
+  OPTIONAL { ?value rdfs:label ?valueLabel . FILTER(LANG(?valueLabel) = {{lang}}) }
+}
+ORDER BY ?valueLabel ?label

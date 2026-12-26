@@ -1,0 +1,7 @@
+# F1: labels of IRIs that appear as values, wherever they are described.
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?entity ?label WHERE {
+  VALUES ?entity { {{values}} }
+  ?entity rdfs:label ?label .
+  FILTER(LANG(?label) = {{lang}})
+}

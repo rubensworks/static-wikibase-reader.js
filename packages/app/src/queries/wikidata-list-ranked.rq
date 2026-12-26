@@ -1,0 +1,10 @@
+# F3: every local item that links to Wikidata, sorted by a value that only Wikidata holds.
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?item ?label ?counterpart ?value WHERE {
+  ?item {{linkPredicate}} ?id .
+  OPTIONAL { ?item rdfs:label ?label . FILTER(LANG(?label) = {{lang}}) }
+  BIND(IRI(CONCAT({{wikidataEntityBase}}, STR(?id))) AS ?counterpart)
+  ?counterpart {{wikidataPredicate}} ?value .
+}
+ORDER BY {{order}}(?value) ?label
+LIMIT 200

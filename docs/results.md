@@ -8,7 +8,7 @@ on measured values or as taken from documentation.
 
 | Claim | Verdict | Evidence |
 | --- | --- | --- |
-| Serverless reading: entity pages from static files are about as fast as the live wiki | **Yes for backend A, no for backend B on slow links** | Cold, unthrottled: A 282 ms, B 513 ms, live wiki 490 ms (p50). On 4G, A is 2.8 s cold and B 20.5 s; the live wiki could not be measured on 4G |
+| Serverless reading: entity pages from static files are about as fast as the live wiki | **Yes for backend A, no for backend B** | Cold, unthrottled, from GitHub Pages: A 419 ms, B 4.3 s, live wiki 490 ms (p50). On 4G, A is 3.0 s cold and B 22.5 s; the live wiki could not be measured on 4G |
 | Transparent federation: one query spans the snapshot and Wikidata, no `SERVICE` clause | **Partly** | No `SERVICE` clause, and pages render with Wikidata down. But each Wikidata pattern had to be bound by hand, and an unbound version sent full scans to Wikidata (see the incident) |
 | Usable entry point: name search without a search server | **Yes** | p95 of 22 ms per keystroke, 172 KB for the first query, 100 of 100 exact labels in the top 5. No live baseline (rate limit) |
 
@@ -19,9 +19,9 @@ on measured values or as taken from documentation.
 | M3 reader on backend A | Done. 58 of 58 tests pass on a plain static server and on GitHub Pages |
 | M4 search | Done. All three targets met |
 | M5 federation F1, F2, F3 | Done, with the caveats above. F1 only occurs in the panel in this instance |
-| M6 backend B | Done. The suite passes with `?backend=b`. Too slow on 4G |
+| M6 backend B | Done. The suite passes with `?backend=b`. About nine times slower than the live wiki on a real network |
 | M7 evaluation | Done, except the live wiki on 4G, warm and search, which stopped at HTTP 429 |
-| M8 demo | Built and pushed. Deploying needs GitHub Pages to be enabled on the repository |
+| M8 demo | Deployed at <https://rubensworks.github.io/static-wikibase-reader.js/>, 73 MB. The suite passes against it |
 | M9 second Wikibase | Not done. The app reads all instance settings from `config/instance.json` (or `SWR_CONFIG`), but no second instance was fetched |
 
 ## Setup
@@ -32,7 +32,7 @@ on measured values or as taken from documentation.
 | Machine | Cloud container, 4 vCPU Intel Xeon at 2.10 GHz, 15 GB RAM, Linux 6.18 |
 | Browser | Headless Chromium 159.0.8154.112 through Playwright 1.63.0, one page at a time |
 | Network | All outbound HTTPS passes through an egress proxy of the container, which adds latency to every request to the live wiki and to Wikidata |
-| Static host | `packages/eval/serve.mjs` on localhost, standing in for GitHub Pages: Range requests, gzip for text, `Cache-Control: max-age=600`, `ETag` and `Last-Modified` |
+| Static host | `packages/eval/serve.mjs` on localhost, standing in for GitHub Pages: Range requests, gzip for text, `Cache-Control: max-age=600`, `ETag` and `Last-Modified`. Unlike GitHub Pages, it also compresses `text/turtle`. A smaller run against the deployed site is reported separately |
 | Profiles | Unthrottled, and "4G": 150 ms added round trip, 1.6 Mbps down, 750 kbps up, through the DevTools protocol |
 | User agent | `static-wikibase-reader-eval/0.1 (+repository URL; automated test run by an AI agent) AI-Scraper` |
 
@@ -165,11 +165,40 @@ in which the ready mark could trail the DOM by one frame, which had dropped 4 of
   against 490 ms to DOMContentLoaded. One cold page costs 409 KB, against 643 KB for the live wiki. Almost all
   of the 409 KB is the app's JavaScript (see Sizes); the entity document itself is about 4 KB gzipped. The
   comparison favours A, because A was served from localhost and the live wiki over the internet through the proxy.
-- Backend B unthrottled is close to the live wiki cold (513 ms against 490 ms to DOMContentLoaded). On 4G it is
-  not usable: 20.5 s cold and 18.4 s warm. The warm cache barely helps on 4G; see the hdt-js findings below.
+- Backend B unthrottled looks close to the live wiki here (513 ms against 490 ms), but only because localhost has
+  almost no latency. On GitHub Pages it takes 4.3 s (next section). On 4G it is not usable: 20.5 s cold and 18.4 s
+  warm. The warm cache barely helps on 4G; see the hdt-js findings below.
 - Once a page has been opened, moving between entities in the app is fast on both backends. On B the hdt-js
   page cache fills up during a session: unthrottled, from the 12th page on, 83 of 89 pages needed no
   request at all. The 4G p95 of 6.8 s comes from the first pages of the session.
+
+### On GitHub Pages
+
+The same measurement against the deployed site, `https://rubensworks.github.io/static-wikibase-reader.js/`, at
+12:56 UTC: the first 20 entities of the sample (10 for B on 4G), cold and warm. Here A and B come over the
+internet through the same proxy as the live wiki, so this is the fairer comparison. Raw data:
+`packages/eval/results/render-pages.csv`.
+
+| Target | Network | Cache | OK | Ready p50 ms | Ready p95 ms | Requests p50 | KB p50 | Snapshot KB p50 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| A: entity documents | unthrottled | cold | 20/20 | 419 | 676 | 9 | 434 | 23 |
+| A: entity documents | unthrottled | warm | 20/20 | 146 | 244 | 1 | 23 | 23 |
+| A: entity documents | 4G | cold | 20/20 | 2,960 | 3,012 | 9 | 434 | 23 |
+| A: entity documents | 4G | warm | 20/20 | 340 | 364 | 1 | 23 | 23 |
+| B: HDT | unthrottled | cold | 20/20 | 4,319 | 5,983 | 134 | 2,197 | 1,739 |
+| B: HDT | unthrottled | warm | 20/20 | 4,022 | 4,364 | 116 | 1,520 | 1,520 |
+| B: HDT | 4G | cold | 10/10 | 22,452 | 22,921 | 135 | 2,177 | 1,719 |
+| B: HDT | 4G | warm | 10/10 | 20,241 | 20,744 | 126 | 1,739 | 1,718 |
+| Live wiki (from the table above) | unthrottled | cold | 20/20 | 490 | 1,115 | 18 | 643 | |
+
+- **Backend A holds up.** Over the real network, A needs 419 ms against the live wiki's 490 ms, and the two now
+  share the same path. GitHub Pages does not compress `text/turtle`; it does compress JSON and JavaScript. So each
+  entity document travels as 23 KB instead of the 4.2 KB measured locally, where the test server compressed it.
+  On 4G that adds about 150 ms (2,960 against 2,815 ms). Serving the documents with a type that Pages compresses
+  would remove the difference.
+- **Backend B is not close to the live wiki on a real network.** Unthrottled, it takes 4.3 s, about nine times
+  as long as the live wiki. The local 513 ms only reflected the near-zero latency of localhost. Even unthrottled, warm loads
+  transferred 1.5 MB, so the browser cache barely helped (see the hdt-js findings).
 
 ## M4: search
 
@@ -408,8 +437,9 @@ clause" rather than "no thought about sources": the query author still has to kn
 - **Concurrent range requests defeat Chromium's HTTP cache on a slow link.** With the app's
   `maxRequests` of 6, a warm 4G load transferred the same 1.7 MB as a cold one and took 18.3 s (p50 of 5). With
   `maxRequests` 1 the warm load fell to 121 to 266 KB and 6.8 s, but cold loads rose from 20.5 s to 27.2 s
-  (`results/hdt-cache/`). Unthrottled, warm loads with 6 in flight did use the cache (23 KB). So the slower the
-  link, the less the cache helps. An HDT page cache in Cache Storage or IndexedDB, or a file split into
+  (`results/hdt-cache/`). Warm loads with 6 in flight used the cache only from localhost (23 KB). From GitHub
+  Pages over the real network, still unthrottled, they transferred 1.5 MB. So any real latency is enough to
+  defeat the cache. An HDT page cache in Cache Storage or IndexedDB, or a file split into
   separately addressable chunks, would avoid depending on Chromium's cache entry locking. This is an inference from
   these runs; I did not read Chromium's cache code.
 - **Within a session the resident page cache works.** After 11 in-app navigations, most pages needed no

@@ -1,0 +1,31 @@
+{
+  "date": "2026-12-26T12:56:16.354Z",
+  "cpu": "4 x Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "memoryGb": 17,
+  "os": "linux 6.18.44-fc-v5705",
+  "node": "v22.24.0",
+  "network": "Cloud container; all outbound HTTPS passes through an egress proxy.",
+  "base": "https://rubensworks.github.io/static-wikibase-reader.js/",
+  "chromium": "159.0.8154.112",
+  "userAgent": "static-wikibase-reader-eval/0.1 (+https://github.com/rubensworks/static-wikibase-reader.js; automated test run by an AI agent) AI-Scraper",
+  "command": "render",
+  "options": {
+    "base": "https://rubensworks.github.io/static-wikibase-reader.js/",
+    "targets": "a,b",
+    "profiles": "none,4g",
+    "modes": "cold,warm",
+    "n": "20",
+    "b-4g-n": "10",
+    "tag": "pages",
+    "live-n": "20",
+    "live-4g-n": "10",
+    "live-delay": "5000",
+    "extra": "",
+    "ids": "",
+    "skip-live": false,
+    "fed-linked": "40",
+    "fed-external": "20",
+    "fed-blocked": "20",
+    "fed-list-runs": "5"
+  }
+}

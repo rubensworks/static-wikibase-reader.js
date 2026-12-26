@@ -48,16 +48,18 @@ No license has been chosen yet for the code in this repository.
 See [`docs/results.md`](docs/results.md) for every number, the hardware, network and date they were taken on,
 and the negative results. [`docs/feasibility.md`](docs/feasibility.md) records the M0 checks and decisions.
 
-Measured on 2026-12-26 in a cloud container (4 vCPU, headless Chromium), with the static files on localhost and
-the live wiki over the internet, unthrottled and with an emulated 4G link. p50 values:
+Measured on 2026-12-26 from a cloud container (4 vCPU, headless Chromium). The site was served from GitHub Pages
+and the live wiki was reached over the internet through the same proxy, unthrottled and with an emulated 4G link.
+p50 values:
 
 | | Backend A | Backend B | Live wiki |
 | --- | --- | --- | --- |
-| Entity page, cold, unthrottled | 282 ms, 409 KB | 513 ms, 2.1 MB | 490 ms to DOMContentLoaded, 643 KB |
-| Entity page, cold, 4G | 2.8 s | 20.5 s | not measured (rate limited) |
-| Next entity within the app, 4G | 204 ms | 36 ms (p95 6.8 s) | |
+| Entity page, cold, unthrottled | 419 ms, 434 KB | 4.3 s, 2.1 MB | 490 ms to DOMContentLoaded, 643 KB |
+| Entity page, cold, 4G | 3.0 s | 22.5 s | not measured (rate limited) |
 
-- **Serverless reading** holds for backend A. Backend B is too slow on 4G, mostly because of round trips in hdt-js.
+- **Serverless reading** holds for backend A. Backend B is about nine times slower than the live wiki even without
+  throttling, mostly because of dependent round trips in hdt-js and a browser cache that its concurrent range
+  requests defeat.
 - **Search** meets every target: 22 ms per keystroke (p95), 172 KB for the first query, and 100 of 100 exact labels in
   the top 5.
 - **Federation** works without `SERVICE` clauses, and pages render with Wikidata down. But every Wikidata pattern

@@ -238,8 +238,12 @@ Raw data: `packages/eval/results/federation.csv`. No query file contains `SERVIC
 Comunica picks the sources for each pattern itself.
 
 **F2, the From Wikidata panel.** It runs on the 40 sampled entities that link to Wikidata through P36, on backend A.
-The panel joins the counterpart's description and the statements for seven configured Wikidata properties
-(P31, P17, P571, P856, P18, P625, P154), plus labels for the values that are items.
+The panel shows the counterpart's description and the statements for seven configured Wikidata properties
+(P31, P17, P571, P856, P18, P625, P154), plus labels for the values that are items. The join between the snapshot and
+Wikidata is done by the app, not inside one query. The app first reads the counterpart from the snapshot
+(`wikidata-link.rq`), then runs the panel queries over both sources with that counterpart as a constant. For these
+queries, Comunica only selects the sources (ASK queries) and passes the query on to Wikidata. Only the F3 lists join
+both sources inside one query.
 
 | Wikidata | Runs | Page ready p50 ms | Panel failed | Panel done p50 / p95 ms | WDQS requests p50 / max | WDQS KB p50 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -305,11 +309,13 @@ request interception, took 20.4 s, close to the measured median of 20.5 s. Its 1
 one has answered, so on a 150 ms link the rounds alone cost several seconds per query. Transferring the
 1,537 KB at 1.6 Mbps takes about 8 s by itself.
 
-**Against the reference point.** The plan cited the .rete demo: 41 requests and 5.7 s for one selective
-lookup on a 201 million triple file. The HDT file here holds 514,820 triples, 390 times fewer, and the plan expected
-B to do far better. **It does not.** The first query of a page alone, a lookup of one subject, needed 25 requests
-after the 14 that open the file. A whole cold page made 58 to 169 HDT requests (p50 124, unthrottled sample
-of 100). The networks differ, so only the request counts can be compared. See the hdt-js findings for the causes.
+**Against the reference point.** This is not a head-to-head comparison: I did not build or run a .rete file. The
+plan cited the .rete demo paper, which reports 41 requests and 5.7 s for one selective lookup on a 201 million triple
+file. Here, one subject lookup (the first query of a page) needed 39 requests, 14 to open the file and 25 for the
+lookup, on a file of 514,820 triples, 390 times fewer. The plan expected B to do far better on a much smaller file,
+and it does not. A whole cold page runs seven queries and made 58 to 169 HDT requests (p50 124, unthrottled sample of
+100). The data, networks and query shapes differ, so even the request counts are only indicative. See the hdt-js
+findings for the causes.
 
 ## Sizes and pipeline time
 

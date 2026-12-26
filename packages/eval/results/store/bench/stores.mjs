@@ -1,10 +1,10 @@
 // Store build and subject lookups over all entity documents, as the describe queries use them.
 import { readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-const require = createRequire('/home/user/static-wikibase-reader.js/packages/app/package.json');
+const require = createRequire(new URL('../../../../app/package.json', import.meta.url));
 const { Parser, Store } = require('n3');
 const { RdfStore } = require('rdf-stores');
-const dir = '/home/user/static-wikibase-reader.js/packages/app/dist/data/entity/';
+const dir = new URL('../../../../app/dist/data/entity/', import.meta.url).pathname;
 const docs = readdirSync(dir).map(f => new Parser({ format: 'text/turtle' }).parse(readFileSync(dir + f, 'utf8')));
 const subjectsOf = quads => [ ...new Map(quads.map(q => [ q.subject.value, q.subject ])).values() ];
 const variants = {

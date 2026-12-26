@@ -29,6 +29,11 @@ const { values: opts, positionals } = parseArgs({
     extra: { type: 'string', default: '' },
     ids: { type: 'string', default: '' },
     modes: { type: 'string', default: 'cold,warm,in-app' },
+    'skip-live': { type: 'boolean', default: false },
+    'fed-linked': { type: 'string', default: '40' },
+    'fed-external': { type: 'string', default: '20' },
+    'fed-blocked': { type: 'string', default: '20' },
+    'fed-list-runs': { type: 'string', default: '5' },
   },
 });
 const config = loadConfig();
@@ -279,21 +284,35 @@ async function readTerms(): Promise<Terms> {
   const labels = new Map<string, string>();
   const linked = new Set<string>();
   const external = new Set<string>();
-  const linkPredicate = `${config.rdf.entity.replace(/entity\/$/u, '')}prop/direct/${config.wikidata.link.property}`;
+  const linkPredicate = `${config.rdf.prop}direct/${config.wikidata.link.property}`;
+  const ownerOf = (statement: string): string => statement.slice(config.rdf.statement.length).split('-')[0].toUpperCase();
+  const valueOwners = new Map<string, string>();
+  const externalUnits = new Set<string>();
   for await (const q of readNt(ntPath())) {
     const s = q.subject.value;
-    if (!s.startsWith(config.rdf.entity)) {
-      if (s.startsWith(config.rdf.statement) && q.object.value.startsWith(config.wikidata.entityBase) &&
-        !q.object.value.endsWith('/Q199')) {
-        external.add(s.slice(config.rdf.statement.length).split('-')[0].toUpperCase());
+    const p = q.predicate.value;
+    if (s.startsWith(config.rdf.statement)) {
+      if (p.includes('/prop/statement/value/') || p.includes('/prop/qualifier/value/')) {
+        valueOwners.set(q.object.value, ownerOf(s));
+      } else if (q.object.termType === 'NamedNode' && q.object.value.startsWith(config.wikidata.entityBase)) {
+        external.add(ownerOf(s));
       }
-      continue;
+    } else if (p === `${NS.wikibase}quantityUnit` && q.object.value.startsWith(config.wikidata.entityBase) &&
+      q.object.value !== config.rdf.unitless) {
+      externalUnits.add(s);
+    } else if (s.startsWith(config.rdf.entity)) {
+      const id = s.slice(config.rdf.entity.length);
+      if (p === `${NS.rdfs}label` && (q.object as { language?: string }).language === 'en') {
+        labels.set(id, q.object.value);
+      } else if (p === linkPredicate) {
+        linked.add(id);
+      }
     }
-    const id = s.slice(config.rdf.entity.length);
-    if (q.predicate.value === `${NS.rdfs}label` && (q.object as { language?: string }).language === 'en') {
-      labels.set(id, q.object.value);
-    } else if (q.predicate.value === linkPredicate) {
-      linked.add(id);
+  }
+  for (const node of externalUnits) {
+    const owner = valueOwners.get(node);
+    if (owner) {
+      external.add(owner);
     }
   }
   return { labels, linked, external };
@@ -315,7 +334,8 @@ async function search(browser: Browser, terms: Terms): Promise<void> {
     const times: number[] = [];
     for (let i = 1; i <= text.length; i++) {
       const value = text.slice(0, i);
-      if (!value.trim()) {
+      // Whitespace-only input is not searched, and retyping the completed query changes no state.
+      if (!value.trim() || root.dataset.done === value) {
         times.push(Number.NaN);
         continue;
       }
@@ -385,7 +405,7 @@ async function search(browser: Browser, terms: Terms): Promise<void> {
   // The live wiki's search API for the same exact labels, sequential and paced like the snapshot fetch.
   const fetcher = new PoliteFetcher(config);
   try {
-    for (const id of sample) {
+    for (const id of opts['skip-live'] ? [] : sample) {
       const label = terms.labels.get(id)!;
       const url = `${config.apiUrl}?${new URLSearchParams({
         action: 'wbsearchentities', search: label, language: 'en', uselang: 'en', type: id.startsWith('P') ? 'property' : 'item',
@@ -408,8 +428,8 @@ async function search(browser: Browser, terms: Terms): Promise<void> {
 
 async function federation(browser: Browser, terms: Terms): Promise<void> {
   const rows: Record<string, unknown>[] = [];
-  const linked = seededSample([ ...terms.linked ].sort(), 40, 44);
-  const external = seededSample([ ...terms.external ].filter(id => !terms.linked.has(id)).sort(), 20, 45);
+  const linked = seededSample([ ...terms.linked ].sort(), Number(opts['fed-linked']), 44);
+  const external = seededSample([ ...terms.external ].filter(id => !terms.linked.has(id)).sort(), Number(opts['fed-external']), 45);
   const run = async(kind: string, id: string, blocked: boolean): Promise<void> => {
     const { context, page, net } = await newPage(browser, 'none');
     if (blocked) {
@@ -437,11 +457,11 @@ async function federation(browser: Browser, terms: Terms): Promise<void> {
   for (const id of external) {
     await run('F1-labels', id, false);
   }
-  for (const id of linked.slice(0, 20)) {
+  for (const id of linked.slice(0, Number(opts['fed-blocked']))) {
     await run('F2-panel', id, true);
   }
   for (const list of (config as unknown as { lists: { id: string }[] }).lists) {
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < Number(opts['fed-list-runs']); i++) {
       const { context, page, net } = await newPage(browser, 'none');
       const wallStart = Date.now();
       try {

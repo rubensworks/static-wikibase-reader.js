@@ -427,10 +427,17 @@ export async function loadWikidataPanel(id: string, backend: Backend): Promise<W
   const local = await localSource(backend, id);
   const link = config.wikidata.link.property;
   const predicates = await directClaims([ link ], [ local ]);
-  const params = {
+  const ids = await select('wikidata-link', {
     entity: term.iri(iri.entity(id)),
     linkPredicate: term.iri(predicates.get(link)!),
-    wikidataEntityBase: term.literal(config.wikidata.entityBase),
+  }, [ local ]);
+  const qid = ids.map(r => r.id.value).find(v => /^[PQL]\d+$/u.test(v));
+  if (!qid) {
+    return undefined;
+  }
+  const counterpart = `${config.wikidata.entityBase}${qid}`;
+  const params = {
+    counterpart: term.iri(counterpart),
     panelProperties: config.wikidata.panelProperties.map(p => term.iri(config.wikidata.directPropertyBase + p)).join(' '),
     lang: term.literal(config.wikidata.languageTag),
   };
@@ -439,21 +446,20 @@ export async function loadWikidataPanel(id: string, backend: Backend): Promise<W
     select('wikidata-panel', params, sources),
     select('wikidata-description', params, sources),
   ]);
-  const counterpart = facts[0]?.counterpart?.value ?? descriptions[0]?.counterpart?.value;
-  if (!counterpart) {
-    return undefined;
-  }
   const seen = new Set<string>();
+  const unique = facts.filter(r => {
+    const key = `${r.property.value} ${r.value.value}`;
+    return !seen.has(key) && seen.add(key);
+  });
+  const entityValues = [ ...new Set(unique.map(r => r.value.value).filter(v => v.startsWith(config.wikidata.entityBase))) ];
+  const labels = await loadExternalLabels(entityValues, backend, id);
   return {
     counterpart,
     description: descriptions[0]?.description?.value,
-    facts: facts.filter(r => {
-      const key = `${r.property.value} ${r.value.value}`;
-      return !seen.has(key) && seen.add(key);
-    }).map(r => ({
+    facts: unique.map(r => ({
       property: r.property.value.slice(config.wikidata.directPropertyBase.length),
       value: r.value,
-      label: r.valueLabel?.value,
+      label: labels.get(r.value.value),
     })),
   };
 }

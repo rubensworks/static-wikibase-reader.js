@@ -1,8 +1,6 @@
-# F2: description of the counterpart of a local entity.
+# F2: description of the Wikidata counterpart of a local entity.
 PREFIX schema: <http://schema.org/>
-SELECT ?counterpart ?description WHERE {
-  {{entity}} {{linkPredicate}} ?id .
-  BIND(IRI(CONCAT({{wikidataEntityBase}}, STR(?id))) AS ?counterpart)
-  ?counterpart schema:description ?description .
+SELECT ?description WHERE {
+  {{counterpart}} schema:description ?description .
   FILTER(LANG(?description) = {{lang}})
 }

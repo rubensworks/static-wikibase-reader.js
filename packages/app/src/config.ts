@@ -1,4 +1,4 @@
-import instance from '../../../config/instance.json';
+import instance from '@instance-config';
 
 export interface ListConfig {
   id: string;

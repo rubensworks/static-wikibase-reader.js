@@ -1,0 +1,93 @@
+# Static federated Wikibase reader
+
+A read-only reader for one existing Wikibase that runs entirely in the browser.
+It loads the wiki's data from static files, and joins it live with [Wikidata](https://www.wikidata.org/)
+through [Comunica](https://comunica.dev/), with no server software of its own.
+
+This is a proof of concept. It reads [Wikibase World](https://wikibase.world/) (`wikibase.world`),
+a Wikibase about Wikibase instances, hosted on Wikibase Cloud.
+
+**Demo:** <https://rubensworks.github.io/static-wikibase-reader.js/>
+
+## Data source, snapshot date and license
+
+- **Source:** every item and property of <https://wikibase.world/>, fetched one entity at a time from
+  `Special:EntityData/<id>.ttl?flavor=dump`, because the instance offers no dump and its query service answered
+  HTTP 502 during this work.
+- **Snapshot date:** SNAPSHOT_DATE (UTC). The exact start and end times, entity and triple counts, and
+  tool versions are in [`snapshot/manifest.json`](snapshot/manifest.json).
+- **License of the data:** [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), as every entity
+  document of the instance states (`cc:license`). The pipeline refuses to build if any entity carries another license.
+- Wikidata data shown in pages is fetched live from the [Wikidata Query Service](https://query.wikidata.org/)
+  and is also CC0.
+
+The snapshot is a copy. For current data, follow the "View the live entity" link on every page.
+
+## What it does
+
+- **Entity pages** with labels, descriptions, aliases, statements with ranks, qualifiers and references,
+  from static files only. Pages keep rendering when Wikidata is unreachable, with a notice.
+- **Search** by label, alias or ID, from a static [Pagefind](https://pagefind.app/) index.
+- **Federation with Wikidata** without any `SERVICE` clause. Comunica gets two sources, the snapshot and the
+  Wikidata endpoint, and decides itself which patterns go where:
+  - F1: labels of Wikidata items that appear as values, such as units.
+  - F2: a "From Wikidata" panel on entities that link to Wikidata.
+  - F3: list pages that combine snapshot items with Wikidata facts.
+- **Two backends**, chosen with `?backend=a` (default) or `?backend=b`:
+  - A: one Turtle document per entity, with the labels of everything it refers to.
+  - B: one [HDT](https://www.rdfhdt.org/) file with its index, read with HTTP range requests through
+    [hdt-js](https://github.com/rubensworks/hdt.js). Backend B adds "what links here".
+- A per-source request log in the footer of every page, also exposed as `window.__swr` for the measurements.
+
+## How it was measured
+
+See [`docs/results.md`](docs/results.md) for every number, the hardware, network and date they were taken on,
+and the negative results. [`docs/feasibility.md`](docs/feasibility.md) records the M0 checks and decisions.
+
+RESULTS_SUMMARY
+
+## Repository layout
+
+| Path | Contents |
+| --- | --- |
+| `config/instance.json` | Everything about the instance: URLs, RDF namespaces, languages, Wikidata link, list pages, fetch pacing |
+| `packages/pipeline` | Snapshot fetch, normalization, per-entity documents, HDT, search index, verification |
+| `packages/app` | The reader app: Preact, Comunica, named SPARQL queries in `src/queries/*.rq` |
+| `packages/eval` | Playwright suite, static test server, measurement and report scripts, raw results |
+| `snapshot/` | The merged snapshot as gzipped N-Triples, its manifest and the entity list |
+| `docs/` | Feasibility report and results |
+
+## Running it
+
+Requires Node.js 22.18 or later.
+
+```sh
+npm ci
+npm run build          # documents, HDT, search index and app, from snapshot/data.nt.gz
+npm run serve          # plain static server on http://localhost:4180/
+npm test               # Playwright suite (needs the build)
+```
+
+Refreshing the snapshot fetches every entity from the live wiki, one request at a time with at least
+2 seconds between requests, and backs off on HTTP 429. It takes over an hour for this instance.
+Only run it with the instance maintainers' agreement.
+
+```sh
+npm run snapshot       # resumable; files already fetched are skipped
+npm run normalize      # merge into snapshot/data.nt.gz and write the manifest
+npm run verify         # compare 50 sampled entities with the live wiki, check every document
+```
+
+Measurements, which also load pages from the live wiki and query Wikidata:
+
+```sh
+cd packages/eval
+node scripts/fixtures.ts                       # 20 fixture entities with their live counts
+node scripts/measure.ts all                    # raw CSV in results/
+node scripts/report.ts                         # results/summary.md
+```
+
+## Pointing it at another Wikibase
+
+All instance-specific values live in `config/instance.json`; set `SWR_CONFIG` to use another file.
+The app is built with that config, so another Wikibase needs a snapshot and a build of its own.

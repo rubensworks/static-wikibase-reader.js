@@ -1,0 +1,4 @@
+# The Wikidata ID that a local entity links to, read from the snapshot.
+SELECT ?id WHERE {
+  {{entity}} {{linkPredicate}} ?id .
+}

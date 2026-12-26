@@ -1,7 +1,7 @@
 import { cpus, totalmem, release, platform } from 'node:os';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import type { CDPSession, Page } from '@playwright/test';
+import type { CDPSession, Page, Request } from '@playwright/test';
 import { ROOT } from '../../pipeline/src/config.ts';
 
 /** Wikimedia's edge refuses headless browser user agents from datacenter IPs; its policy asks for a descriptive one. */
@@ -121,8 +121,35 @@ export class NetLog {
     if (conditions) {
       await this.cdp.send('Network.emulateNetworkConditions', conditions);
     }
+    // Pagefind fetches from a Web Worker, which this page-level session does not see; those come from Playwright.
+    const workerKeys = new WeakMap<Request, string>();
+    let counter = 0;
+    page.on('request', r => {
+      if (this.classify(r.url()) === 'search') {
+        const key = `pw-${++counter}`;
+        workerKeys.set(r, key);
+        this.entries.set(key, { url: r.url(), kind: 'search', bytes: 0, cached: false, done: false });
+      }
+    });
+    const finish = async(r: Request, failed?: string): Promise<void> => {
+      const entry = this.entries.get(workerKeys.get(r) ?? '');
+      if (!entry) {
+        return;
+      }
+      const sizes = failed ? undefined : await r.sizes().catch(() => undefined);
+      entry.bytes = sizes ? sizes.responseBodySize + sizes.responseHeadersSize : 0;
+      // The worker script reports no encoded size; its decoded size is counted instead, which overstates it.
+      if (sizes && sizes.responseBodySize === 0) {
+        const body = await (await r.response())?.body().catch(() => undefined);
+        entry.bytes += body?.length ?? 0;
+      }
+      entry.failed = failed;
+      entry.done = true;
+    };
+    page.on('requestfinished', r => void finish(r));
+    page.on('requestfailed', r => void finish(r, r.failure()?.errorText ?? 'failed'));
     this.cdp.on('Network.requestWillBeSent', e => {
-      if (e.request.url.startsWith('data:') || e.request.url.startsWith('blob:')) {
+      if (e.request.url.startsWith('data:') || e.request.url.startsWith('blob:') || this.classify(e.request.url) === 'search') {
         return;
       }
       this.entries.set(e.requestId, { url: e.request.url, kind: this.classify(e.request.url), bytes: 0, cached: false, done: false });

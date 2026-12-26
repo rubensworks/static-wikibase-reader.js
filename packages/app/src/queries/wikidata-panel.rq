@@ -1,10 +1,7 @@
-# F2: facts about the counterpart of a local entity. No SERVICE clause: source selection decides where each pattern goes.
-# {{linkPredicate}} is the direct-claim predicate of the link property, resolved from the data beforehand.
-PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
-SELECT ?counterpart ?property ?value ?valueLabel WHERE {
-  {{entity}} {{linkPredicate}} ?id .
-  BIND(IRI(CONCAT({{wikidataEntityBase}}, STR(?id))) AS ?counterpart)
+# F2: facts about the Wikidata counterpart of a local entity, over both sources, with no SERVICE clause.
+# The counterpart is resolved from the snapshot first and given as a constant: when it was bound through a join,
+# Comunica sent the open pattern "?counterpart wdt:P31 ?value" to Wikidata.
+SELECT ?property ?value WHERE {
   VALUES ?property { {{panelProperties}} }
-  ?counterpart ?property ?value .
-  OPTIONAL { ?value rdfs:label ?valueLabel . FILTER(LANG(?valueLabel) = {{lang}}) }
+  {{counterpart}} ?property ?value .
 }

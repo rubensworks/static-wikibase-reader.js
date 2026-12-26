@@ -14,7 +14,7 @@ export interface InstanceConfig {
   searchApiUrl: string;
   queryServiceUrl: string;
   license: string;
-  rdf: { entity: string; prop: string; statement: string; reference: string; value: string; entityData: string };
+  rdf: { entity: string; prop: string; statement: string; reference: string; value: string; entityData: string; unitless?: string };
   languages: string[];
   fallbackLanguages: string[];
   formatterUrlProperty?: string;

@@ -1,4 +1,5 @@
 import { config } from './config.ts';
+import { unboundedQuery } from './guard.ts';
 
 export type SourceName = 'entity-doc' | 'hdt' | 'wikidata' | 'search' | 'other';
 
@@ -78,6 +79,48 @@ function classify(url: string): SourceName {
 }
 
 const memo = new Map<string, Promise<{ body: ArrayBuffer; status: number; headers: [string, string][] }>>();
+
+/** The most a single Wikidata answer may be; larger answers mean an unselective query and are cut off. */
+const MAX_WIKIDATA_BYTES = 10 * 1024 * 1024;
+
+async function sparqlQueryOf(input: RequestInfo | URL, init?: RequestInit): Promise<string> {
+  const url = new URL(input instanceof Request ? input.url : String(input));
+  const fromUrl = url.searchParams.get('query');
+  if (fromUrl) {
+    return fromUrl;
+  }
+  const body = init?.body ?? (input instanceof Request ? await input.clone().text() : '');
+  const text = typeof body === 'string' ? body : body instanceof URLSearchParams ? body.toString() : '';
+  return new URLSearchParams(text).get('query') ?? text;
+}
+
+async function readCapped(res: Response, max: number, url: string): Promise<ArrayBuffer> {
+  if (!res.body) {
+    return res.arrayBuffer();
+  }
+  const reader = res.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) {
+      break;
+    }
+    size += value.byteLength;
+    if (size > max) {
+      await reader.cancel();
+      throw new Error(`Answer from ${url} exceeded ${max} bytes and was cut off`);
+    }
+    chunks.push(value);
+  }
+  const out = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return out.buffer;
+}
 const SESSION_PREFIX = 'swr:wd:';
 
 async function requestKey(input: RequestInfo | URL, init?: RequestInit): Promise<string> {
@@ -115,6 +158,12 @@ export const loggedFetch: typeof fetch = async(input, init) => {
       }));
     }
   }
+  if (source === 'wikidata' && unboundedQuery(await sparqlQueryOf(input, init))) {
+    const message = `Refused an unbound query to ${url}`;
+    log.requests.push({ source, url, method: init?.method ?? 'GET', status: 0, bytes: 0, ms: 0, start, cached: false, skipped: true });
+    log.errors.push(`${source}: ${message}`);
+    throw new Error(message);
+  }
   if (cacheable && memo.has(key)) {
     const hit = await memo.get(key)!;
     log.requests.push({ source, url, method: init?.method ?? 'GET', status: hit.status, bytes: 0, ms: 0, start, cached: true });
@@ -122,7 +171,7 @@ export const loggedFetch: typeof fetch = async(input, init) => {
   }
   const pending = (async() => {
     const res = await fetch(input, init);
-    const body = await res.arrayBuffer();
+    const body = source === 'wikidata' ? await readCapped(res, MAX_WIKIDATA_BYTES, url) : await res.arrayBuffer();
     const entry: RequestEntry = {
       source,
       url,

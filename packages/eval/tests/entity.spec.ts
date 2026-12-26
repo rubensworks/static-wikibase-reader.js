@@ -43,3 +43,24 @@ test('backend A loads one entity document per page', async({ page }) => {
   expect(summary['entity-doc'].requests).toBe(1);
   expect(summary.hdt).toBeUndefined();
 });
+
+test('navigating in the app never shows the previous entity under the new ID', async({ page }) => {
+  await blockWikidata(page);
+  await page.goto('./#/entity/Q1');
+  await expect(page.locator('main[data-entity="Q1"]')).toHaveAttribute('data-ready', 'true');
+  const states = await page.evaluate(() => new Promise<string[]>(resolve => {
+    const seen: string[] = [];
+    const observer = new MutationObserver(() => {
+      const main = document.querySelector<HTMLElement>('main')!;
+      seen.push(`${main.dataset.entity} ${main.dataset.ready} ${main.dataset.statements ?? ''}`);
+      if (main.dataset.entity === 'Q10' && main.dataset.ready === 'true') {
+        observer.disconnect();
+        resolve(seen);
+      }
+    });
+    observer.observe(document.body, { subtree: true, childList: true, attributes: true });
+    location.hash = '#/entity/Q10';
+  }));
+  const q10 = fixtures.find(f => f.id === 'Q10')!;
+  expect(states.filter(s => s.startsWith('Q10 true')).every(s => s === `Q10 true ${q10.statements}`)).toBe(true);
+});

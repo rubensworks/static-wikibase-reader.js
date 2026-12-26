@@ -1,0 +1,31 @@
+{
+  "date": "2026-12-26T12:36:38.030Z",
+  "cpu": "4 x Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "memoryGb": 17,
+  "os": "linux 6.18.44-fc-v5705",
+  "node": "v22.24.0",
+  "network": "Cloud container; all outbound HTTPS passes through an egress proxy.",
+  "base": "http://localhost:4180/",
+  "chromium": "159.0.8154.112",
+  "userAgent": "static-wikibase-reader-eval/0.1 (+https://github.com/rubensworks/static-wikibase-reader.js; automated test run by an AI agent) AI-Scraper",
+  "command": "render",
+  "options": {
+    "targets": "b",
+    "profiles": "4g",
+    "modes": "warm",
+    "ids": "Q2906,Q567,Q3886,Q3453,Q667,Q2584",
+    "tag": "hdtcache-warm-6",
+    "base": "http://localhost:4180/",
+    "n": "100",
+    "live-n": "20",
+    "live-4g-n": "10",
+    "b-4g-n": "30",
+    "live-delay": "5000",
+    "extra": "",
+    "skip-live": false,
+    "fed-linked": "40",
+    "fed-external": "20",
+    "fed-blocked": "20",
+    "fed-list-runs": "5"
+  }
+}

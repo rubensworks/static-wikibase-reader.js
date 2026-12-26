@@ -23,6 +23,8 @@ a Wikibase about Wikibase instances, hosted on Wikibase Cloud.
 
 The snapshot is a copy. For current data, follow the "View the live entity" link on every page.
 
+No license has been chosen yet for the code in this repository.
+
 ## What it does
 
 - **Entity pages** with labels, descriptions, aliases, statements with ranks, qualifiers and references,
@@ -30,13 +32,15 @@ The snapshot is a copy. For current data, follow the "View the live entity" link
 - **Search** by label, alias or ID, from a static [Pagefind](https://pagefind.app/) index.
 - **Federation with Wikidata** without any `SERVICE` clause. Comunica gets two sources, the snapshot and the
   Wikidata endpoint, and decides itself which patterns go where:
-  - F1: labels of Wikidata items that appear as values, such as units.
+  - F1: labels of Wikidata items that appear as values. In this instance that only happens in the F2 panel,
+    since every quantity is unitless.
   - F2: a "From Wikidata" panel on entities that link to Wikidata.
   - F3: list pages that combine snapshot items with Wikidata facts.
 - **Two backends**, chosen with `?backend=a` (default) or `?backend=b`:
   - A: one Turtle document per entity, with the labels of everything it refers to.
   - B: one [HDT](https://www.rdfhdt.org/) file with its index, read with HTTP range requests through
-    [hdt-js](https://github.com/rubensworks/hdt.js). Backend B adds "what links here".
+    [hdt-js](https://github.com/rubensworks/hdt.js).
+- "What links here" and the list pages query the HDT file on both backends.
 - A per-source request log in the footer of every page, also exposed as `window.__swr` for the measurements.
 
 ## How it was measured
@@ -44,7 +48,21 @@ The snapshot is a copy. For current data, follow the "View the live entity" link
 See [`docs/results.md`](docs/results.md) for every number, the hardware, network and date they were taken on,
 and the negative results. [`docs/feasibility.md`](docs/feasibility.md) records the M0 checks and decisions.
 
-The measurements are in progress; this section will summarize them.
+Measured on 2026-12-26 in a cloud container (4 vCPU, headless Chromium), with the static files on localhost and
+the live wiki over the internet, unthrottled and with an emulated 4G link. p50 values:
+
+| | Backend A | Backend B | Live wiki |
+| --- | --- | --- | --- |
+| Entity page, cold, unthrottled | 282 ms, 409 KB | 513 ms, 2.1 MB | 490 ms to DOMContentLoaded, 643 KB |
+| Entity page, cold, 4G | 2.8 s | 20.5 s | not measured (rate limited) |
+| Next entity within the app, 4G | 204 ms | 36 ms (p95 6.8 s) | |
+
+- **Serverless reading** holds for backend A. Backend B is too slow on 4G, mostly because of round trips in hdt-js.
+- **Search** meets every target: 22 ms per keystroke (p95), 172 KB for the first query, and 100 of 100 exact labels in
+  the top 5.
+- **Federation** works without `SERVICE` clauses, and pages render with Wikidata down. But every Wikidata pattern
+  had to be bound by hand. While that was not yet done, an early version sent unbound scans to the Wikidata Query
+  Service; [`docs/results.md`](docs/results.md) describes that incident.
 
 ## Repository layout
 

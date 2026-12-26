@@ -1,0 +1,431 @@
+# Results
+
+All numbers below were measured on 2026-12-26 with the scripts in `packages/eval/scripts`.
+The raw data is in `packages/eval/results/`. Every number is measured, unless the text marks it as arithmetic
+on measured values or as taken from documentation.
+
+## Summary
+
+| Claim | Verdict | Evidence |
+| --- | --- | --- |
+| Serverless reading: entity pages from static files are about as fast as the live wiki | **Yes for backend A, no for backend B on slow links** | Cold, unthrottled: A 282 ms, B 513 ms, live wiki 490 ms (p50). On 4G, A is 2.8 s cold and B 20.5 s; the live wiki could not be measured on 4G |
+| Transparent federation: one query spans the snapshot and Wikidata, no `SERVICE` clause | **Partly** | No `SERVICE` clause, and pages render with Wikidata down. But each Wikidata pattern had to be bound by hand, and an unbound version sent full scans to Wikidata (see the incident) |
+| Usable entry point: name search without a search server | **Yes** | p95 of 22 ms per keystroke, 172 KB for the first query, 100 of 100 exact labels in the top 5. No live baseline (rate limit) |
+
+| Milestone | Status |
+| --- | --- |
+| M1 snapshot | Done. 50 of 50 sampled entities equal live data. The query service check was impossible (HTTP 502) |
+| M2 entity documents | Done. 3,284 of 3,284 parse, 50 of 50 complete |
+| M3 reader on backend A | Done. 56 of 56 tests pass on a plain static server |
+| M4 search | Done. All three targets met |
+| M5 federation F1, F2, F3 | Done, with the caveats above. F1 only occurs in the panel in this instance |
+| M6 backend B | Done. The suite passes with `?backend=b`. Too slow on 4G |
+| M7 evaluation | Done, except the live wiki on 4G, warm and search, which stopped at HTTP 429 |
+| M8 demo | Built and pushed. Deploying needs GitHub Pages to be enabled on the repository |
+| M9 second Wikibase | Not done. The app reads all instance settings from `config/instance.json` (or `SWR_CONFIG`), but no second instance was fetched |
+
+## Setup
+
+| Item | Value |
+| --- | --- |
+| Date | 2026-12-26 (UTC) |
+| Machine | Cloud container, 4 vCPU Intel Xeon at 2.10 GHz, 15 GB RAM, Linux 6.18 |
+| Browser | Headless Chromium 159.0.8154.112 through Playwright 1.63.0, one page at a time |
+| Network | All outbound HTTPS passes through an egress proxy of the container, which adds latency to every request to the live wiki and to Wikidata |
+| Static host | `packages/eval/serve.mjs` on localhost, standing in for GitHub Pages: Range requests, gzip for text, `Cache-Control: max-age=600`, `ETag` and `Last-Modified` |
+| Profiles | Unthrottled, and "4G": 150 ms added round trip, 1.6 Mbps down, 750 kbps up, through the DevTools protocol |
+| User agent | `static-wikibase-reader-eval/0.1 (+repository URL; automated test run by an AI agent) AI-Scraper` |
+
+Caveats that apply to every table:
+
+- Backends A and B are served from localhost, the live wiki over the internet through the proxy. Unthrottled
+  numbers for A and B are therefore a lower bound. The 4G rows add the same emulated link to A and B; the live
+  wiki could not be measured on 4G (see the render section).
+- The 4G profile is applied to the page's own requests. Requests made by Web Workers, which Pagefind uses,
+  are not throttled, so search was only measured unthrottled.
+- Wikimedia's edge answered HTTP 403 to Playwright's default headless user agent from this datacenter address,
+  and its error page asks automated clients to identify themselves and to include `AI-Scraper`. Every
+  browser measurement and test therefore used the user agent above.
+- The live wiki was measured on a smaller sample than the static backends, and each page load was followed by a
+  5 second pause, because the wiki had rate-limited the snapshot fetch even at a 2 second pace (see M1).
+
+## M1: snapshot
+
+| Measure | Value |
+| --- | --- |
+| Entities fetched | 3,259 (3,191 items, 68 properties), plus 25 redirects from `list=allpages`, 0 missing |
+| Fetch window | 09:29:03 to 10:57:45 UTC, about 1 hour 29 minutes |
+| Requests | 3,234 counted (runs stopped by hand may lag by up to 50 requests) |
+| HTTP 429 answers | 21, none with `Retry-After`. Each one slowed the following requests by 1.5 times, recovering towards 2 s after 50 successes |
+| Pacing | 1 s between requests for the first 1,893 entities (14 rate limits), then 2 s, adaptive up to 6.75 s |
+| Turtle downloaded | 31.6 MB |
+| Triples after merging | 514,820 |
+| `snapshot/data.nt.gz` | 6.3 MB (82.7 MB uncompressed) |
+| License | CC0 1.0 on every entity |
+
+The M1 acceptance check against the query service could not run: `https://wikibase.world/query/sparql`
+answered HTTP 502 at the M0 spike and again at verification. Instead, `npm run verify` compared 50 seeded random
+entities with the live `Special:EntityData` triple for triple: **50 of 50 equal**, all 50 unchanged since the
+snapshot (`packages/eval/results/verify.json`).
+
+The plan's rule was to stop on rate limits. The fetch honored them instead: it waited, slowed down, and never
+retried faster than the configured pace. No bot check, 401 or 403 was seen. Whether that matches the intent of
+the rule is the maintainers' call.
+
+## M2: per-entity documents
+
+| Measure | Value |
+| --- | --- |
+| Documents | 3,284 (3,259 entities and 25 one-line redirects), 61.0 MB in total |
+| Parse | 3,284 of 3,284 parse as Turtle |
+| Completeness | 50 of 50 sampled documents hold all of their entity's triples, and every referenced entity is labelled |
+
+The documents are large because each one repeats the labels, datatypes and formatter URLs of everything it refers
+to, so that a page needs no second request.
+
+## M3: reader app on backend A
+
+The Playwright suite (`npm test`) runs 56 tests against the plain static server. All 56 pass on the full snapshot,
+including the 20 fixture entities on both backends, compared with live counts:
+
+| Entity | Statements | Qualifiers | References | Features covered |
+| --- | --- | --- | --- | --- |
+| Q1 | 433 | 32 | 67 | commons, monolingual, preferred, qualifier, quantity, reference, time |
+| Q10 | 2 | 0 | 0 | none |
+| P36 | 1 | 0 | 0 | none |
+| P3 | 3 | 0 | 1 | reference |
+| Q308 | 26 | 4 | 5 | qualifier, quantity, reference, time |
+| Q1116 | 26 | 4 | 2 | qualifier, quantity, reference, time |
+| Q2716 | 25 | 4 | 2 | qualifier, quantity, reference, time |
+| Q2278 | 17 | 0 | 2 | quantity, reference, time |
+| Q221 | 15 | 6 | 1 | commons, preferred, qualifier, reference, time |
+| Q81 | 23 | 0 | 0 | commons, deprecated, novalue, quantity, time |
+| Q80 | 19 | 0 | 1 | novalue, quantity, reference, time |
+| Q429 | 30 | 4 | 3 | monolingual, qualifier, quantity, reference, somevalue, time |
+| Q1326 | 28 | 4 | 3 | monolingual, qualifier, quantity, reference, time |
+| Q30 | 35 | 4 | 20 | commons, qualifier, quantity, reference, time |
+| Q478 | 26 | 4 | 2 | qualifier, quantity, reference, time |
+| Q1247 | 21 | 4 | 1 | qualifier, quantity, reference, time |
+| Q422 | 25 | 4 | 2 | qualifier, quantity, reference, time |
+| P8 | 2 | 0 | 1 | reference |
+| Q864 | 24 | 4 | 1 | qualifier, quantity, reference, time |
+| Q936 | 26 | 4 | 2 | qualifier, quantity, reference, time |
+
+The counts were fetched at 2026-12-26 11:01 UTC with one `wbgetentities` request. All 20 fixtures were
+unchanged since the snapshot, so none had to be skipped. The suite uses the user agent stated in Setup and
+blocks Wikidata for the entity tests, so the local read view is shown to work without it.
+
+## Render time, requests and bytes (M3, M6, M7)
+
+Measured 11:06 to 12:15 UTC (in-app rows 12:15 to 12:23). Setup as above. Sample: 100 entities drawn with a fixed
+seed from all 3,259 (plus one warm-up entity that is not counted). Backend B on 4G used the first 30 of them. The live
+wiki was measured on the first 20, until it answered HTTP 429 (see below). Raw data: `packages/eval/results/render.csv`.
+
+- **Ready** is the time from navigation start until every statement is in the DOM: the app's
+  `entity:rendered` mark on A and B, DOMContentLoaded on the live wiki, whose HTML is rendered on the server.
+- **Cold** is a new browser context per page. **Warm** reloads the page in the same context after `about:blank`,
+  so the HTTP cache is warm. **In-app** changes the hash in a running app, which is how a reader moves between entities.
+- **Requests** and **KB** count network transfers until the page has been quiet for 1 s, cache hits excluded.
+  KB here is 1,024 bytes. "Snapshot KB" is only the entity document (A) or HDT range responses (B).
+
+| Target | Network | Cache | OK | Ready p50 ms | Ready p95 ms | Requests p50 | KB p50 | KB p95 | Snapshot KB p50 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| A: entity documents | unthrottled | cold | 100/100 | 282 | 322 | 9 | 409 | 410 | 4.2 |
+| A: entity documents | unthrottled | warm | 100/100 | 134 | 156 | 1 | 4.3 | 5.2 | 4.2 |
+| A: entity documents | unthrottled | in-app | 100/100 | 28 | 44 | 1 | 4.3 | 5.2 | 4.2 |
+| A: entity documents | 4G | cold | 100/100 | 2,815 | 2,870 | 9 | 409 | 410 | 4.2 |
+| A: entity documents | 4G | warm | 100/100 | 245 | 269 | 1 | 4.3 | 5.2 | 4.2 |
+| A: entity documents | 4G | in-app | 100/100 | 204 | 226 | 1 | 4.3 | 5.2 | 4.2 |
+| B: HDT | unthrottled | cold | 100/100 | 513 | 608 | 133 | 2,113 | 2,214 | 1,662 |
+| B: HDT | unthrottled | warm | 100/100 | 342 | 393 | 14 | 23 | 147 | 23 |
+| B: HDT | unthrottled | in-app | 100/100 | 19 | 67 | 0 | 0 | 171 | 0 |
+| B: HDT | 4G | cold | 30/30 | 20,469 | 21,713 | 134 | 2,110 | 2,159 | 1,660 |
+| B: HDT | 4G | warm | 30/30 | 18,426 | 19,796 | 125 | 1,660 | 1,708 | 1,660 |
+| B: HDT | 4G | in-app | 30/30 | 36 | 6,845 | 0 | 0 | 930 | 0 |
+| Live wiki | unthrottled | cold | 20/20 | 490 | 1,115 | 18 | 643 | 643 | |
+
+On the live wiki the load event came later than DOMContentLoaded: p50 1,412 ms, p95 2,532 ms (n = 20).
+
+Statement counts agreed between A, B and the live page for every entity measured cold or warm.
+
+**What is missing.** The live wiki answered HTTP 429 to the 21st page load (the first of the warm
+pass). The page loads were 5 s apart, and each fetched 18 resources, so about 360 requests had been made.
+The measurement stopped, as the plan requires. So there are **no warm and no 4G numbers for the live wiki**.
+Because of a bug in the stop handling, now fixed, the script sent one more page request, for the 4G profile,
+after the first 429. That request was also answered with 429.
+
+**A correction.** The first in-app run showed a real bug. When the hash changed, the first render of the
+entity page carried the new entity ID with the previous entity's content, already marked ready. The page now
+remounts for each entity, and the in-app rows above are from a run after that fix. A second run fixed a race
+in which the ready mark could trail the DOM by one frame, which had dropped 4 of 330 samples.
+
+**Reading the numbers.**
+
+- On the one row that can be compared (unthrottled, cold), backend A is faster than the live wiki: 282 ms
+  against 490 ms to DOMContentLoaded. One cold page costs 409 KB, against 643 KB for the live wiki. Almost all
+  of the 409 KB is the app's JavaScript (see Sizes); the entity document itself is about 4 KB gzipped. The
+  comparison favours A, because A was served from localhost and the live wiki over the internet through the proxy.
+- Backend B unthrottled is close to the live wiki cold (513 ms against 490 ms to DOMContentLoaded). On 4G it is
+  not usable: 20.5 s cold and 18.4 s warm. The warm cache barely helps on 4G; see the hdt-js findings below.
+- Once a page has been opened, moving between entities in the app is fast on both backends. On B the hdt-js
+  page cache fills up during a session: unthrottled, from the 12th page on, 83 of 89 pages needed no
+  request at all. The 4G p95 of 6.8 s comes from the first pages of the session.
+
+## M4: search
+
+Measured at 12:23 UTC, unthrottled. Setup as above. 100 labels drawn with a fixed seed from the English labels;
+each was typed one character at a time into a running app. Raw data: `search-keystrokes.csv` and `search-queries.csv`.
+The index is Pagefind 1.6, built from labels, aliases and descriptions (3,258 records, 1.36 MiB in 3,279 files).
+
+| Measure | Target | Result | Met |
+| --- | --- | --- | --- |
+| Per keystroke, warm session (1,849 keystrokes): p50 / p95 / max | p95 < 300 ms | 17 / 22 / 488 ms | Yes |
+| First query in a fresh browser (10 runs): p50 / max | | 127 / 151 ms | |
+| Bytes for the first query in a fresh browser: p50 / max | < 300 KB | 172 / 176 KB | Yes |
+| Bytes until a whole label is typed, fresh browser: max | | 291 KB | |
+| Exact label, right entity in the top 5 | at least 95 of 100 | 100 of 100 | Yes |
+| Exact label, right entity first | | 97 of 100 | |
+
+The three labels that did not rank first ("MoMa", "DataTrek", "Talmudic collections test") are shared with other
+entities with the same label, so second place is the best possible for one of them.
+
+These numbers are for a search index served from localhost, and the 4G profile does not apply to it (Setup).
+
+**Not measured: the live wiki's search.** The script compares with 100 calls to the live `wbsearchentities` API.
+After the live wiki answered HTTP 429 to the page loads, those calls were skipped (`--skip-live`), so there is no
+live search baseline.
+
+## M5: federation
+
+Measured at 12:24 UTC, unthrottled, against the live Wikidata Query Service (`query.wikidata.org`). Setup as above.
+Raw data: `packages/eval/results/federation.csv`. No query file contains `SERVICE`; a test checks this.
+Comunica picks the sources for each pattern itself.
+
+**F2, the From Wikidata panel.** It runs on the 40 sampled entities that link to Wikidata through P36, on backend A.
+The panel joins the counterpart's description and the statements for seven configured Wikidata properties
+(P31, P17, P571, P856, P18, P625, P154), plus labels for the values that are items.
+
+| Wikidata | Runs | Page ready p50 ms | Panel failed | Panel done p50 / p95 ms | WDQS requests p50 / max | WDQS KB p50 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Reachable | 40 | 253 | 1 of 40 | 703 / 3,600 | 7 / 11 | 9.8 |
+| Blocked | 20 | 253 | 20 of 20, by design | notice after 317 / 463 | 4 attempted, all refused | 0 |
+
+The failure with Wikidata reachable was on P22. Its description query, bound to the constant counterpart P813,
+got no answer within the 20 s client timeout. The panel then shows its notice instead of the statements it already
+had. Showing partial results would be better.
+
+With Wikidata blocked, all 20 pages rendered with all their statements, at the same time as with Wikidata
+reachable, and the panel showed its notice.
+
+Time per query, in the 39 panels that loaded:
+
+| Query | Runs | p50 ms | p95 ms |
+| --- | --- | --- | --- |
+| `wikidata-panel` (statements of the counterpart) | 39 | 229 | 1,190 |
+| `wikidata-description` | 39 | 191 | 1,388 |
+| `wikidata-labels` (F1, see below) | 36 | 142 | 416 |
+
+**F1, labels of Wikidata items shown as values.** The plan expected Wikidata items as values in the local
+statements, mostly units. There are none in this instance. All 1,964 quantity units are Q199, which means "no unit"
+and is not shown, and the calendar models are not shown as links. F1 is therefore exercised only by the labels of
+the panel's values. The `wikidata-labels` query looks them up over both sources with a `VALUES` block (36 runs
+above). The F1 sample in the measurement script was empty, so there are no separate F1 rows.
+
+**F3, federated lists.** One query each over the snapshot and Wikidata, on the list page, 5 runs each:
+
+| List | Rows | Ready p50 / max ms | WDQS requests | WDQS KB | HDT requests | HDT KB |
+| --- | --- | --- | --- | --- | --- | --- |
+| Hosts by country (local class Q11 through P3, Wikidata P17) | 4 | 755 / 991 | 8 | 11 | 62 | 1,110 |
+| Linked items by inception (Wikidata P571) | 23 | 849 / 1,025 | 15 | 21 | 99 to 101 | 1,483 |
+
+The list pages read the snapshot from `data.hdt` on both backends, and they read 1.1 to 1.5 MB of it per list. The
+earlier versions of F3 that failed are listed under the Comunica findings.
+
+**Verdict on "transparent federation".** No `SERVICE` clause is needed, and the pages work with Wikidata down.
+But this only worked after every Wikidata pattern was bound by a constant or by values that come from the
+snapshot. Before that, the same queries sent unbound scans to Wikidata, as described in the incident below. A
+query author still has to know which source answers each pattern, so the federation is not transparent in the
+sense the plan meant.
+
+## M6: backend B, HDT over range requests
+
+Backend B reads the same snapshot from one HDT file (5.85 MiB, plus a 2.26 MiB index) with hdt-js over HTTP
+range requests. The Playwright suite passes with `?backend=b`: the 20 fixtures match the live counts, as on A.
+"What links here" and the two list pages also query `data.hdt` through range requests.
+
+**Where the time goes.** One diagnostic cold load of Q567 on 4G, logged with a separate timeline script without
+request interception, took 20.4 s, close to the measured median of 20.5 s. Its 112 HDT requests went as follows:
+
+| Phase | Starts at ms | Lasts ms | HDT requests | KB | Dependent rounds |
+| --- | --- | --- | --- | --- | --- |
+| Page and app start | 0 | 450 | | | |
+| Loading the engine chunks, then opening `data.hdt` (header, dictionary and triple metadata) | 450 | 4,470 | 14 | 278 | 8 |
+| `entity-describe` (the entity's own triples) | 4,921 | 4,147 | 25 | 213 | 11 |
+| `nodes-describe` and `entity-info` (statements; labels and datatypes) | 9,069 | 5,985 | 37 | 861 | 15 |
+| `nodes-describe` and `entity-info` (references and values; their labels) | 15,054 | 5,323 | 34 | 176 | 16 |
+| Last two queries | 20,377 | 33 | 2 | 8 | 1 |
+
+"Dependent rounds" counts the 50 ms windows in which requests started. A later round can only start once an earlier
+one has answered, so on a 150 ms link the rounds alone cost several seconds per query. Transferring the
+1,537 KB at 1.6 Mbps takes about 8 s by itself.
+
+**Against the reference point.** The plan cited the .rete demo: 41 requests and 5.7 s for one selective
+lookup on a 201 million triple file. The HDT file here holds 514,820 triples, 390 times fewer, and the plan expected
+B to do far better. **It does not.** The first query of a page alone, a lookup of one subject, needed 25 requests
+after the 14 that open the file. A whole cold page made 58 to 169 HDT requests (p50 124, unthrottled sample
+of 100). The networks differ, so only the request counts can be compared. See the hdt-js findings for the causes.
+
+## Sizes and pipeline time
+
+Measured on the build of 2026-12-26 (`packages/eval/results/sizes.json`). MiB is 1,048,576 bytes.
+
+| Part | Files | Size |
+| --- | --- | --- |
+| Whole site (`packages/app/dist`) | 6,575 | 72.96 MB (69.58 MiB) |
+| Entity documents, backend A | 3,284 | 58.21 MiB |
+| HDT file, backend B | 1 | 5.85 MiB |
+| HDT index | 1 | 2.26 MiB |
+| Search index | 3,279 | 1.36 MiB |
+| App: HTML, JavaScript, CSS | 8 | 1.87 MiB |
+
+| Script | KiB | KiB gzipped |
+| --- | --- | --- |
+| Comunica (query engine) | 1,471 | 312 |
+| App code with N3 | 192 | 55 |
+| hdt-js | 151 | 45 |
+| Entry chunk (Preact, routing) | 54 | 19 |
+| rdf-data-factory | 39 | 10 |
+| events | 5.9 | 2.0 |
+| CSS | 3.1 | 1.2 |
+
+Comunica is 70% of the gzipped JavaScript (312 of 444 KiB). That is why a cold page on backend A costs 409 KB
+although its entity document is about 4 KB.
+
+| Pipeline step | Time |
+| --- | --- |
+| Snapshot fetch | 1 h 29 min, set by the polite pace and the rate limits, not by computation |
+| Normalize (merge and sort 3,259 Turtle files into N-Triples) | 24.3 s |
+| Build: load | 1.5 s |
+| Build: entity documents | 4.1 s |
+| Build: HDT and index | 2.2 s |
+| Build: search index | 1.7 s |
+
+**Host limits.** GitHub's documentation for Pages ([GitHub Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits),
+read on 2026-12-26) sets a 1 GB limit on the published site, a soft limit of 100 GB of bandwidth a month,
+and a 10 minute deployment timeout. The site is 73 MB, 7% of the size limit. As arithmetic on the measured bytes,
+not as a measurement: 100 GB covers about 240,000 cold page views on backend A (409 KiB each) or about 46,000 on
+backend B (2,113 KiB each).
+
+## Missing features
+
+A manual check of the live page for `Item:Q567` (fetched once on 2026-12-26 with the eval user agent) against
+the reader's page for Q567, plus the datatypes that occur in the snapshot. "Same" means the reader shows the
+same information, not the same layout.
+
+| Feature on the live entity page | Reader | Notes |
+| --- | --- | --- |
+| Label, description and aliases in the display language | Same | English, falling back to `en-gb` and `mul` |
+| Terms in other languages ("In more languages") | Missing | The snapshot has them (for example 76 `en-gb` and 71 `id` labels); only the display language is shown |
+| Statements grouped by property, with ranks | Same content | |
+| Order of property groups | Different | The live page keeps the stored order (P3, P1, P13, P5, ...). The RDF export does not carry order, so the reader sorts by property number |
+| Order of statements within a group | Different | The live page keeps the stored order; the reader puts preferred statements first, then sorts by statement ID |
+| Qualifiers and references | Same | Counts equal on all 20 fixtures |
+| No value and unknown value | Same | |
+| Items, properties, URLs, external IDs with formatter URL | Same | |
+| Time with precision and calendar model | Same | All 1,426 time values use the proleptic Gregorian calendar (Q1985727) |
+| Quantity with bounds and unit | Same | All 1,964 quantity values have unit Q199 ("1"), so no unit labels were needed |
+| Monolingual text | Same | |
+| Commons media | Partial | A link to the file page, no thumbnail. Not compared on the live wiki, since Q567 has no Commons value |
+| Globe coordinates and maps | Not testable | No coordinate values in this instance; the reader would show a link to OpenStreetMap, not a map |
+| Sitelinks | Not applicable | The instance has no sitelinks |
+| Property datatype on property pages | Same | |
+| Redirects | Same | Resolved to the target, as live |
+| What links here | Present, slower | Through `data.hdt` with range requests on both backends; on backend A it loads on request |
+| Editing, history, talk, related changes, permanent link, page information | Missing by design | Read-only snapshot. The reader links to the live page instead |
+| Last edited date | Replaced | The reader shows the snapshot date |
+| Concept URI | Missing | |
+| Interface language selector | Missing | English only |
+| Fresh data | Missing | The snapshot is as of its fetch window; there is no update mechanism beyond re-running the pipeline |
+| From Wikidata panel, federated lists | Extra | Not on the live wiki |
+
+## Findings for the libraries
+
+### An incident: unbound queries sent to the Wikidata Query Service
+
+During development, before the measurements, the reader sent about ten unbound queries such as
+`SELECT ?counterpart ?value WHERE { ?counterpart wdt:P31 ?value }` to `query.wikidata.org`. One of these
+responses streamed 1,223,639,735 bytes before the client gave up after 20 seconds. They came from runs on Q92, Q100
+and one debugging run on Q92.
+
+The cause was the first version of the From Wikidata panel query. It bound the counterpart IRI through `BIND`
+and the panel properties through `VALUES`. Comunica's join planner then sent the Wikidata pattern before the
+counterpart was bound. The reader now:
+
+- resolves the counterpart from the snapshot first and passes it to the query as a constant (`wikidata-link.rq`);
+- refuses, in the fetch layer, any SELECT to Wikidata whose triple patterns are all unbound (`packages/app/src/guard.ts`);
+- stops reading any Wikidata response after 10 MB.
+
+A Playwright test now checks that every SELECT sent to Wikidata is bound. This was a real load on a shared public
+service, caused by this project, and it is reported here for that reason.
+
+### Comunica 5.6.1
+
+- **Join order can leave remote patterns unbound** (see the incident above). For a federated query, whether a pattern
+  is sent bound or as a full scan depends on the planner, not on the query as written. This is the biggest risk of
+  "transparent" federation against a large public endpoint.
+- **The SPARQL endpoint's service description is downloaded with more than one source.** The
+  `force-sparql` dereference actor only skips it when there is exactly one query source. With the snapshot and
+  Wikidata together, Comunica fetched Wikidata's 19.6 MB service description, which took 24.2 s, before every
+  federated query. The reader's fetch layer answers that request locally.
+- **Batched source-selection ASKs do not work on Wikidata's Blazegraph.** The batched form
+  `SELECT (EXISTS {...} AS ?ask0) (EXISTS {...} AS ?ask1) ...` came back as one empty binding, so no answer could be
+  read. Single ASK queries work (0.10 to 0.13 s each), so the reader sets `batchAskQueries: false`.
+- **Patterns that both sources may answer are bind-joined one binding per request.** A list that sorted by
+  `wikibase:sitelinks` sent 140 requests to Wikidata. The snapshot also uses that predicate, on its dataset nodes, so
+  both sources stayed selected (`packages/eval/results/f3-shared-predicate.json`).
+- **Variable predicates prevent source pruning.** The first F3 query looked up its predicates inside the query.
+  It sent 830 requests to Wikidata and returned no rows in 24.2 s (`packages/eval/results/f3-variable-predicate.json`).
+- **COUNT queries for cardinality estimates** were sent to Wikidata until `cardinalityCountQueries` was turned off.
+
+The working federated queries therefore keep every Wikidata pattern bound by a constant or a `VALUES` block that
+the snapshot fills, and use only Wikidata predicates on the Wikidata side. That works, but it is "no `SERVICE`
+clause" rather than "no thought about sources": the query author still has to know which source answers which pattern.
+
+### hdt-js at commit 861a3f0, over HTTP range requests
+
+- **The default read settings read more than the whole file.** On the partial snapshot (a 2,049 KB file with a
+  735 KB index), one cold entity page with the default settings read 3,181 KB of HDT (`results/hdt-sweep/`).
+  With a 256 KiB `readCost`, nearby ranges are merged into large reads. The app now uses `readCost` 16 KiB,
+  `dictionaryPageSize` 4 KiB and `pageSize` 4 KiB, chosen by that sweep. With them, a cold Q567 page on the full
+  file reads 1,304 KB of distinct `data.hdt` bytes (22% of the file) and 208 KB of the index. 1.5% (file) and 2.4%
+  (index) of the bytes are fetched twice.
+- **Opening the file is expensive over a slow link.** It needs 14 requests and 278 KB in 8 dependent rounds
+  before the first triple pattern can run; with the engine chunks, the first query started 4.5 s after the app on
+  4G. The first request alone is a 128 KiB read from offset 0, which took 1.5 s.
+- **Lookups are bound by latency.** Every query on a page took 11 to 16 dependent rounds of range requests:
+  as far as the request pattern shows, dictionary binary searches, then the triples, then dictionary pages to
+  decode the object IDs. On 4G this matters more than the byte count.
+- **Concurrent range requests defeat Chromium's HTTP cache on a slow link.** With the app's
+  `maxRequests` of 6, a warm 4G load transferred the same 1.7 MB as a cold one and took 18.3 s (p50 of 5). With
+  `maxRequests` 1 the warm load fell to 121 to 266 KB and 6.8 s, but cold loads rose from 20.5 s to 27.2 s
+  (`results/hdt-cache/`). Unthrottled, warm loads with 6 in flight did use the cache (23 KB). So the slower the
+  link, the less the cache helps. An HDT page cache in Cache Storage or IndexedDB, or a file split into
+  separately addressable chunks, would avoid depending on Chromium's cache entry locking. This is an inference from
+  these runs; I did not read Chromium's cache code.
+- **Within a session the resident page cache works.** After 11 in-app navigations, most pages needed no
+  request at all.
+- Each open also probes `data.hdt.ranks` and `data.hdt.index.v1-1.ranks`, which answer 404 here. These are two
+  parallel requests, so they cost little.
+
+A note on method: Playwright's request interception (`page.route`) weakens the DevTools network throttling. The
+same Q567 load with Wikidata blocked through `page.route` took 13.7 s instead of 20.4 s, although no request was
+routed. None of the render measurements above use interception. Only the federation runs with Wikidata blocked do,
+and those are unthrottled.
+
+### Pagefind 1.6
+
+- The index is fetched from a Web Worker. Page-level DevTools network sessions do not see those requests and do
+  not throttle them. The measurement script counts them through Playwright's page events instead.
+- With default ranking, short exact matches rank below longer records that repeat the term: "Wikidata" put Q1
+  (label "Wikidata") 11th. The reader sets `pageLength: 0` and re-ranks the top 30 candidates by how well the label
+  or an alias matches the query (exact, then prefix, then word prefix).

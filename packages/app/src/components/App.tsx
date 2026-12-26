@@ -92,7 +92,7 @@ export function App() {
           backend {backend.toUpperCase()} <span class="muted">(switch to {otherBackend.toUpperCase()})</span>
         </a>
       </header>
-      {route.page === 'entity' ? <EntityPage id={route.id} backend={backend} lang={lang} snapshotDate={snapshotDate} /> : null}
+      {route.page === 'entity' ? <EntityPage key={`${route.id} ${backend}`} id={route.id} backend={backend} lang={lang} snapshotDate={snapshotDate} /> : null}
       {route.page === 'list' ? <ListPage id={route.id} /> : null}
       {route.page === 'home' ? <Home manifest={manifest} /> : null}
       <footer class="site-footer">

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import type { Backend } from '../config.ts';
 import { config, iri, livePage } from '../config.ts';
 import { mark } from '../log.ts';
@@ -241,7 +241,8 @@ export function EntityPage(props: { id: string; backend: Backend; lang: string; 
       cancelled = true;
     };
   }, [ id, backend ]);
-  useEffect(() => {
+  // A layout effect runs before anything can observe the rendered DOM, so the mark never trails data-ready.
+  useLayoutEffect(() => {
     if (view) {
       mark(`entity:rendered:${id}`);
     }

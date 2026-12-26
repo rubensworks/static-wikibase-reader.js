@@ -37,7 +37,7 @@ The triple count is only known after the snapshot; see `snapshot/manifest.json` 
 | `Special:EntityData/<id>.ttl?flavor=dump` | Works. HTTP 200, `text/turtle`. `robots.txt` explicitly allows `/wiki/Special:EntityData/*.` |
 | Paged `CONSTRUCT` against `https://wikibase.world/query/sparql` | Not usable. Three requests (GET and POST, trivial and counting queries) all returned HTTP 502 from the Wikibase Cloud gateway |
 
-The per-entity route is used: 3,259 sequential requests with a 1 second delay, a User-Agent that names this repository, `Retry-After` handling, resume after interruption, and a hard stop on HTTP 401/403 or on an HTML response where Turtle was expected.
+The per-entity route is used: 3,259 sequential requests with a 1 second delay, a User-Agent that names this repository, `Retry-After` handling, resume after interruption, and a hard stop on HTTP 401/403 or on an HTML response where Turtle was expected. (Later change: the fetch hit HTTP 429 at that pace, so it moved to a 2 second delay with back-off; see `docs/results.md`, M1.)
 
 No bot check was seen during the spike. The plan notes that an earlier automated fetch got a bot-check page; that may apply to HTML wiki pages or to other clients.
 

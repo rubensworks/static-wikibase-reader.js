@@ -216,7 +216,12 @@ async function render(browser: Browser): Promise<void> {
     console.log(`${row.target} ${row.profile} ${row.cache} ${row.id} ready=${Math.round(Number(row.ready_ms))}ms req=${row.total_requests} bytes=${row.total_bytes}${row.error ? ` ERROR ${row.error}` : ''}`);
   };
   for (const target of targets) {
+    let stopped = false;
     for (const profile of profiles) {
+      if (stopped) {
+        rows.push({ target, profile, cache: 'stopped', id: '', ok: false, error: 'Not run: an earlier profile was stopped' });
+        continue;
+      }
       const limit = target === 'live' ? Number(profile === 'none' ? opts['live-n'] : opts['live-4g-n']) :
         target === 'b' && profile === '4g' ? Number(opts['b-4g-n']) : sample.length;
       const ids = sample.slice(0, limit);
@@ -267,6 +272,7 @@ async function render(browser: Browser): Promise<void> {
         }
         console.error(error.message);
         rows.push({ target, profile, cache: 'stopped', id: '', ok: false, error: error.message });
+        stopped = true;
       }
       save();
     }

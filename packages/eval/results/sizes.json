@@ -1,0 +1,115 @@
+{
+  "measuredAt": "2026-12-26T12:46:16.281Z",
+  "site": {
+    "files": 6575,
+    "bytes": 72962435
+  },
+  "entityDocs": {
+    "files": 3284,
+    "bytes": 61035891
+  },
+  "hdt": {
+    "files": 1,
+    "bytes": 6132903
+  },
+  "hdtIndex": {
+    "files": 1,
+    "bytes": 2367678
+  },
+  "search": {
+    "files": 3279,
+    "bytes": 1425390
+  },
+  "app": {
+    "files": 8,
+    "bytes": 1962667
+  },
+  "snapshot": {
+    "ntGz": 6324201,
+    "nt": 82711173
+  },
+  "largest": [
+    {
+      "file": "data/data.hdt",
+      "bytes": 6132903
+    },
+    {
+      "file": "data/data.hdt.index.v1-1",
+      "bytes": 2367678
+    },
+    {
+      "file": "assets/comunica-B9S5ntv6.js",
+      "bytes": 1506487
+    },
+    {
+      "file": "assets/src-CV2putvz.js",
+      "bytes": 196967
+    },
+    {
+      "file": "pagefind/pagefind-component-ui.js",
+      "bytes": 184026
+    }
+  ],
+  "assets": [
+    {
+      "file": "assets/comunica-B9S5ntv6.js",
+      "bytes": 1506487,
+      "gzip": 319174
+    },
+    {
+      "file": "assets/src-CV2putvz.js",
+      "bytes": 196967,
+      "gzip": 55967
+    },
+    {
+      "file": "assets/hdt-js-BOGnvMen.js",
+      "bytes": 154194,
+      "gzip": 46521
+    },
+    {
+      "file": "assets/index-BQ-AVdMz.js",
+      "bytes": 55742,
+      "gzip": 19960
+    },
+    {
+      "file": "assets/rdf-data-factory-DoYDtxtm.js",
+      "bytes": 39607,
+      "gzip": 10480
+    },
+    {
+      "file": "assets/events-BHgCG6Fq.js",
+      "bytes": 6029,
+      "gzip": 2036
+    },
+    {
+      "file": "assets/index-CmithCux.css",
+      "bytes": 3197,
+      "gzip": 1187
+    }
+  ],
+  "build": {
+    "date": "2026-12-26T10:59:28.660Z",
+    "triples": 514820,
+    "docs": {
+      "files": 3284,
+      "bytes": 61035891
+    },
+    "hdt": {
+      "hdtBytes": 6132903,
+      "indexBytes": 2367678
+    },
+    "search": {
+      "records": 3258
+    },
+    "timings": {
+      "load": 1465,
+      "build-docs": 4077,
+      "build-hdt": 2196,
+      "build-search": 1714
+    }
+  },
+  "githubPagesLimits": {
+    "siteBytes": 1000000000,
+    "note": "Published sites may be no larger than 1 GB; files over 100 MB are refused by git pushes."
+  }
+}

@@ -432,15 +432,23 @@ service, caused by this project, and it is reported here for that reason.
 
 ### Comunica 5.6.1
 
-- **Join order can leave remote patterns unbound** (see the incident above). The panel query joined three entries:
-  the `BIND` over the local link pattern (cardinality 1), the pattern `?counterpart ?property ?value` over both
-  sources (cardinality unknown, since count queries are off), and `VALUES ?property` (7 rows). The selectivity
-  sort of the join entries put them in the order VALUES, Wikidata pattern, `BIND`. `inner-multi-bind` then refused,
-  because it does not bind into an Extend among the remaining entries, and `inner-multi-smallest` first joined
-  `VALUES` with the Wikidata pattern by a bind join. That sent `?counterpart wdt:P31 ?value` to Wikidata. With
-  `FILTER(?property IN (...))` instead of `VALUES`, there are two entries and the counterpart is bound first. This is
-  the biggest risk of "transparent" federation against a large public endpoint: two equivalent queries get a bound
-  and an unbound plan.
+- **Join order can leave remote patterns unbound** (see the incident above). This is a regression in Comunica
+  5.6.0. The panel query joined three entries: the `BIND` over the local link pattern (exactly one solution), the
+  pattern `?counterpart ?property ?value` over both sources (cardinality unknown: it has no constant, so Comunica
+  asks no count for it even with count queries on), and `VALUES ?property` (7 rows). With a cardinality unknown, the
+  free-variables sort of the join entries runs, which was added in 5.6.0. It always puts `VALUES` first, and treats
+  the `BIND` as a cross product because it shares no variable with `VALUES`, so the order was VALUES, Wikidata
+  pattern, `BIND`. `inner-multi-bind` then refused, because it does not bind into an Extend among the remaining
+  entries, and `inner-multi-smallest` first joined `VALUES` with the Wikidata pattern by a bind join. That sent
+  `?counterpart wdt:P31 ?value` to Wikidata. With `FILTER(?property IN (...))` instead of `VALUES`, there are two
+  entries and the counterpart is bound first. This is the biggest risk of "transparent" federation against a large
+  public endpoint: two equivalent queries get a bound and an unbound plan.
+  A fix is on the Comunica branch `fix/join-order-bind-extend`, which is not merged or released. The sort orders an
+  entry with at most one solution like `VALUES`, and `inner-multi-bind` binds into a `BIND` unless that binds its
+  target variable or changes the scope of a variable of its expression. Two regression tests in
+  `engines/query-sparql/test/QuerySparql-test.ts` fail on 5.6.1 and pass with the fix. With the fix, in one run
+  against Wikidata on 2026-12-26, the `VALUES` form returned the same 8 rows and sent only bound requests, but 11 of
+  them, against 5 for the `FILTER` form, so the reader keeps the `FILTER` form.
 - **The SPARQL endpoint's service description is downloaded with more than one source.** The
   `force-sparql` dereference actor only skips it when there is exactly one query source. With the snapshot and
   Wikidata together, Comunica fetched Wikidata's 19.6 MB service description, which took 24.2 s, before every
@@ -450,7 +458,9 @@ service, caused by this project, and it is reported here for that reason.
   read. Single ASK queries work (0.10 to 0.13 s each), so the reader sets `batchAskQueries: false`.
 - **An inner bind join can send one binding per request.** For the same `VALUES` of 4 IRIs and the same pattern
   `?entity rdfs:label ?label`, an inner join used `inner-bind` and sent 4 requests, while the same pattern inside
-  `OPTIONAL` used `optional-bind-source` and sent one request with all 4 IRIs. A list that sorted by
+  `OPTIONAL` used `optional-bind-source` and sent one request with all 4 IRIs. The cause is that
+  `inner-multi-bind-source` only binds into a union whose branches carry their source directly, and the `FILTER` on
+  the label language wraps them. `optional-bind-source` has no such restriction. A list that sorted by
   `wikibase:sitelinks` sent 140 requests to Wikidata this way. The snapshot also uses that predicate, on its dataset
   nodes, so both sources stayed selected (`packages/eval/results/f3-shared-predicate.json`).
 - **Variable predicates prevent source pruning.** The first F3 query looked up its predicates inside the query.

@@ -1,0 +1,80 @@
+{
+  "instance": "wikibase-world",
+  "name": "Wikibase World",
+  "source": "https://wikibase.world",
+  "exportRoute": "https://wikibase.world/wiki/Special:EntityData/<id>.ttl?flavor=dump",
+  "snapshotStarted": "2026-12-26T09:29:03.644Z",
+  "snapshotFinished": "2026-12-26T10:57:45.730Z",
+  "enumeratedAt": "2026-12-26T09:29:03.634Z",
+  "license": [
+    "http://creativecommons.org/publicdomain/zero/1.0/"
+  ],
+  "entityCount": {
+    "items": 3191,
+    "properties": 68,
+    "redirects": 25,
+    "missing": 0
+  },
+  "tripleCount": 514820,
+  "rawBytes": 31604698,
+  "fetch": {
+    "requests": 3234,
+    "bytes": 31125380,
+    "rateLimited": 21,
+    "delayLog": [
+      {
+        "at": "2026-12-26T09:29:03.644Z",
+        "delayMs": 1000
+      },
+      {
+        "at": "2026-12-26T10:03:00.000Z",
+        "delayMs": 2000
+      },
+      {
+        "at": "2026-12-26T10:11:17.024Z",
+        "delayMs": 3000
+      },
+      {
+        "at": "2026-12-26T10:24:30.000Z",
+        "delayMs": 6750
+      },
+      {
+        "at": "2026-12-26T10:25:00.000Z",
+        "delayMs": 2000
+      },
+      {
+        "at": "2026-12-26T10:25:58.051Z",
+        "delayMs": 3000
+      },
+      {
+        "at": "2026-12-26T10:28:25.352Z",
+        "delayMs": 2000
+      },
+      {
+        "at": "2026-12-26T10:38:53.926Z",
+        "delayMs": 3000
+      },
+      {
+        "at": "2026-12-26T10:43:40.240Z",
+        "delayMs": 2000
+      },
+      {
+        "at": "2026-12-26T10:54:08.258Z",
+        "delayMs": 3000
+      },
+      {
+        "at": "2026-12-26T10:56:08.248Z",
+        "delayMs": 2000
+      }
+    ],
+    "userAgent": "static-wikibase-reader-poc/0.1 (+https://github.com/rubensworks/static-wikibase-reader.js)",
+    "note": "Run 1 stopped by hand at 1,893 files after 14 rate limits at a 1 s delay; resumed at 2 s. Run 2 slowed itself to 6.75 s after 3 more rate limits and was restarted with a delay that recovers toward 2 s after 50 successes. Request counts of stopped runs may lag by up to 50."
+  },
+  "tools": {
+    "node": "v22.24.0",
+    "n3": "2.13.12",
+    "hdt-js": "git+https://github.com/rubensworks/hdt.js.git#861a3f08e24437fc2d3418b139e453ef69a82bd4",
+    "pagefind": "1.6.0",
+    "pipeline": "0.1.0"
+  }
+}

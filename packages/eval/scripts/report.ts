@@ -110,6 +110,14 @@ if (federation) {
     ]);
   }
   table([ 'Query', 'Wikidata', 'Runs', 'Failed', 'Page ready p50 ms', 'Federated part p50 ms', 'p95 ms', 'WDQS req p50', 'max', 'WDQS KB p50', 'Rows p50' ], rows);
+  const panels = federation.filter(r => r.kind === 'F2-panel' && r.blocked === 'false' && r.wikidata_state === 'ready');
+  const perQuery = [ 'wikidata-panel', 'wikidata-description', 'wikidata-labels' ].map(name => {
+    const ms = panels.map(r => num(r[`${name}_ms`])).filter(Number.isFinite);
+    return [ name, String(ms.length), fmt(quantile(ms, 0.5)), fmt(quantile(ms, 0.95)),
+      String(panels.filter(r => r[`${name}_error`]).length) ];
+  });
+  out.push('Per query, in panels that loaded (F1 is the labels query of panel values):', '');
+  table([ 'Query', 'Runs', 'p50 ms', 'p95 ms', 'Errors' ], perQuery);
 }
 
 const sizesFile = resolve(RESULTS, 'sizes.json');

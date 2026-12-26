@@ -20,10 +20,30 @@ test('F2: the From Wikidata panel joins the counterpart', async({ page }) => {
   expect(summary['entity-doc'].requests).toBe(1);
 });
 
-test('F1: Wikidata units get labels', async({ page }) => {
+// In this instance every quantity unit is "unitless", so Wikidata items appear as values only in the panel.
+test('F1: Wikidata items shown as values get labels from Wikidata', async({ page }) => {
   await page.goto('./#/entity/Q1');
-  await expect(page.locator('main')).toHaveAttribute('data-ready', 'true');
-  await expect.poll(() => page.evaluate(() => window.__swr.marks.some((m: { name: string }) => m.name === 'wikidata:labels')), { timeout: 60_000 }).toBe(true);
+  await expect(page.locator('.wikidata')).toHaveAttribute('data-wikidata', 'ready', { timeout: 60_000 });
+  const runs = await page.evaluate(() => (window.__swr as unknown as { queries: { name: string; sources: number; rows: number }[] }).queries);
+  const labels = runs.find(r => r.name === 'wikidata-labels');
+  expect(labels?.sources).toBe(2);
+  expect(labels?.rows).toBeGreaterThan(0);
+});
+
+test('no unbound query is sent to Wikidata', async({ page }) => {
+  const sent: string[] = [];
+  page.on('request', r => {
+    if (r.url().startsWith('https://query.wikidata.org/sparql?')) {
+      sent.push(new URL(r.url()).searchParams.get('query') ?? '');
+    }
+  });
+  await page.goto('./#/entity/Q1');
+  await expect(page.locator('.wikidata')).toHaveAttribute('data-wikidata', 'ready', { timeout: 60_000 });
+  const selects = sent.filter(q => !/^\s*ASK\b/u.test(q));
+  expect(selects.length).toBeGreaterThan(0);
+  for (const q of selects) {
+    expect(q).toMatch(/VALUES|<http:\/\/www\.wikidata\.org\/entity\/Q\d+>\s+</u);
+  }
 });
 
 test('pages render completely with Wikidata unreachable', async({ page }) => {

@@ -437,12 +437,20 @@ async function federation(browser: Browser, terms: Terms): Promise<void> {
     }
     try {
       const result = await spaLoad(page, net, 'a', id, 'full');
-      const marks = await page.evaluate(() => window.__swr.marks);
+      const { marks, queries } = await page.evaluate(() => ({
+        marks: window.__swr.marks,
+        queries: (window.__swr as unknown as { queries: { name: string; ms: number; rows: number; error?: string }[] }).queries,
+      }));
       const at = (name: string): number | undefined => marks.find(m => m.name === name)?.at;
+      const query = (name: string): Record<string, unknown> => {
+        const run = queries.find(q => q.name === name);
+        return { [`${name}_ms`]: run?.ms, [`${name}_rows`]: run?.rows, [`${name}_error`]: run?.error };
+      };
       rows.push({
         kind, id, blocked, ...result,
         panel_ms: at('wikidata:panel'), panel_error_ms: at('wikidata:error'),
         labels_ms: at('wikidata:labels'), labels_error_ms: at('wikidata:labels-error'),
+        ...query('wikidata-panel'), ...query('wikidata-description'), ...query('wikidata-labels'),
       });
       console.log(`${kind} ${id} blocked=${blocked} ready=${Math.round(Number(result.ready_ms))} wikidata=${result.wikidata_state} panel=${Math.round(at('wikidata:panel') ?? -1)} labels=${Math.round(at('wikidata:labels') ?? -1)} wd_req=${result.total_wikidata_requests ?? 0}`);
     } catch (error: unknown) {

@@ -22,11 +22,36 @@ interface Pagefind {
 
 let pagefind: Promise<Pagefind> | undefined;
 
+/** Pagefind finds candidates well but ranks long records low; this many are re-ranked by label match. */
+const CANDIDATES = 30;
+
+const norm = (text: string): string => text.toLocaleLowerCase('en').trim();
+
+/** Lower is better: exact label, exact alias, label prefix, alias prefix, a word prefix, then the rest. */
+function matchScore(query: string, meta: Record<string, string>): number {
+  const q = norm(query);
+  const label = norm(meta.title ?? '');
+  const aliases = (meta.aliases ?? '').split(' | ').map(norm).filter(Boolean);
+  if (label === q) {
+    return 0;
+  }
+  if (aliases.includes(q)) {
+    return 1;
+  }
+  if (label.startsWith(q)) {
+    return 2;
+  }
+  if (aliases.some(a => a.startsWith(q))) {
+    return 3;
+  }
+  return [ label, ...aliases ].some(t => t.split(/\s+/u).some(w => w.startsWith(q))) ? 4 : 5;
+}
+
 function load(): Promise<Pagefind> {
   return pagefind ??= (async() => {
     const url = new URL('pagefind/pagefind.js', BASE).href;
     const module = await import(/* @vite-ignore */ url) as Pagefind;
-    await module.options({ excerptLength: 0 });
+    await module.options({ excerptLength: 0, ranking: { pageLength: 0 } });
     await module.init();
     return module;
   })();
@@ -52,8 +77,12 @@ export async function suggest(query: string, limit = 7): Promise<Suggestion[]> {
   const pf = await load();
   const start = performance.now();
   const { results } = await pf.search(q);
-  const data = await Promise.all(results.slice(0, limit).map(r => r.data()));
-  for (const d of data) {
+  const data = await Promise.all(results.slice(0, CANDIDATES).map(r => r.data()));
+  const ranked = data.map((d, i) => ({ d, i, score: matchScore(q, d.meta) }))
+    .sort((a, b) => a.score - b.score || a.i - b.i)
+    .slice(0, limit)
+    .map(r => r.d);
+  for (const d of ranked) {
     if (!out.some(s => s.id === d.meta.id)) {
       out.push({ id: d.meta.id, label: d.meta.title, description: d.meta.description });
     }

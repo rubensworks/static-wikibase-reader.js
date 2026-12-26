@@ -1,0 +1,875 @@
+{
+  "date": "2026-12-26T10:59:40.704Z",
+  "sample": 50,
+  "queryService": {
+    "status": 502,
+    "note": "Query service unavailable, count comparison not possible"
+  },
+  "entities": {
+    "checked": 50,
+    "equal": 50,
+    "unchangedSinceSnapshot": 50,
+    "equalAmongUnchanged": 50,
+    "details": [
+      {
+        "id": "Q2906",
+        "live": 221,
+        "snapshot": 221,
+        "missing": 0,
+        "extra": 0,
+        "equal": true,
+        "liveVersion": "68751",
+        "snapshotVersion": "68751",
+        "examples": []
+      },
+      {
+        "id": "Q567",
+        "live": 230,
+        "snapshot": 230,
+        "missing": 0,
+        "extra": 0,
+        "equal": true,
+        "liveVersion": "66103",
+        "snapshotVersion": "66103",
+        "examples": []
+      },
+      {
+        "id": "Q3886",
+        "live": 213,
+        "snapshot": 213,
+        "missing": 0,
+        "extra": 0,
+        "equal": true,
+        "liveVersion": "68789",
+        "snapshotVersion": "68789",
+        "examples": []
+      },
+      {
+        "id": "Q3453",
+        "live": 211,
+        "snapshot": 211,
+        "missing": 0,
+        "extra": 0,
+        "equal": true,
+        "liveVersion": "69345",
+        "snapshotVersion": "69345",
+        "examples": []
+      },
+      {
+        "id": "Q667",
+        "live": 230,
+        "snapshot": 230,
+        "missing": 0,
+        "extra": 0,
+        "equal": true,
+        "liveVersion": "74057",
+        "snapshotVersion": "74057",
+        "examples": []
+      },
+      {
+        "id": "Q2584",
+        "live": 224,
+        "snapshot": 224,
+        "missing": 0,
+        "extra": 0,
+        "equal": true,
+        "liveVersion": "65267",
+        "snapshotVersion": "65267",
+        "examples": []
+      },
+      {
+        "id": "Q3477",
+        "live": 210,
+        "snapshot": 210,
+        "missing": 0,
+        "extra": 0,
+        "equal": true,
+        "liveVersion": "69257",
+        "snapshotVersion": "69257",
+        "examples": []
+      },
+      {
+        "id": "Q2368",
+        "live": 124,
+        "snapshot": 124,
+        "missing": 0,
+        "extra": 0,
+        "equal": true,
+        "liveVersion": "60758",
+        "snapshotVersion": "60758",
+        "examples": []
+      },
+      {
+        "id": "Q393",
+        "live": 230,
+        "snapshot": 230,
+        "missing": 0,
+        "extra": 0,
+        "equal": true,
+        "liveVersion": "68330",
+        "snapshotVersion": "68330",
+        "examples": []
+      },
+      {
+        "id": "Q3294",
+        "live": 214,
+        "snapshot": 214,
+        "missing": 0,
+        "extra": 0,
+        "equal": true,
+        "liveVersion": "68818",
+        "snapshotVersion": "68818",
+        "examples": []
+      },
+      {
+        "id": "Q1302",
+        "live": 224,
+        "snapshot": 224,
+        "missing": 0,
+        "extra": 0,
+        "equal": true,
+        "liveVersion": "65836",
+        "snapshotVersion": "65836",
+        "examples": []
+      },
+      {
+        "id": "Q1345",
+        "live": 23,
+        "snapshot": 23,
+        "missing": 0,
+        "extra": 0,
+        "equal": true,
+        "liveVersion": "19433",
+        "snapshotVersion": "19433",
+        "examples": []
+      },
+      {
+        "id": "Q1306",
+        "live": 224,
+        "snapshot": 224,
+        "missing": 0,
+        "extra": 0,
+        "equal": true,
+        "liveVersion": "65903",
+        "snapshotVersion": "65903",
+        "examples": []
+      },
+      {
+        "id": "Q1313",
+        "live": 230,
+        "snapshot": 230,
+        "missing": 0,
+        "extra": 0,
+        "equal": true,
+        "liveVersion": "66572",
+        "snapshotVersion": "66572",
+        "examples": []
+      },
+      {
+        "id": "Q2318",
+        "live": 168,
+        "snapshot": 168,
+        "missing": 0,
+        "extra": 0,
+        "equal": true,
+        "liveVersion": "72916",
+        "snapshotVersion": "72916",
+        "examples": []
+      },
+      {
+        "id": "Q3758",
+        "live": 219,
+        "snapshot": 219,
+        "missing": 0,
+        "extra": 0,
+        "equal": true,
+        "liveVersion": "68714",
+        "snapshotVersion": "68714",
+        "examples": []
+      },
+      {
+        "id": "Q431",
+        "live": 237,
+        "snapshot": 237,
+        "missing": 0,
+        "extra": 0,
+        "equal": true,
+        "liveVersion": "71391",
+        "snapshotVersion": "71391",
+        "examples": []
+      },
+      {
+        "id": "Q559",
+        "live": 230,
+        "snapshot": 230,
+        "missing": 0,
+        "extra": 0,
+        "equal": true,
+        "liveVersion": "66861",
+        "snapshotVersion": "66861",
+        "examples": []
+      },
+      {
+        "id": "Q3067",
+        "live": 210,
+        "snapshot": 210,
+        "missing": 0,
+        "extra": 0,
+        "equal": true,
+        "liveVersion": "60199",
+        "snapshotVersion": "60199",
+        "examples": []
+      },
+      {
+        "id": "Q2678",
+        "live": 224,
+        "snapshot": 224,
+        "missing": 0,
+        "extra": 0,
+        "equal": true,
+        "liveVersion": "68092",
+        "snapshotVersion": "68092",
+        "examples": []
+      },
+      {
+        "id": "Q234",
+        "live": 32,
+        "snapshot": 32,
+        "missing": 0,
+        "extra": 0,
+        "equal": true,
+        "liveVersion": "1935",
+        "snapshotVersion": "1935",
+        "examples": []
+      },
+      {
+        "id": "Q1351",
+        "live": 190,
+        "snapshot": 190,
+        "missing": 0,
+        "extra": 0,
+        "equal": true,
+        "liveVersion": "54556",
+        "snapshotVersion": "54556",
+        "examples": []
+      },
+      {
+        "id": "Q2138",
+        "live": 196,
+        "snapshot": 196,
+        "missing": 0,
+        "extra": 0,
+        "equal": true,
+        "liveVersion": "55120",
+        "snapshotVersion": "55120",
+        "examples": []
+      },
+      {
+        "id": "Q119",
+        "live": 26,
+        "snapshot": 26,
+        "missing": 0,
+        "extra": 0,
+        "equal": true,
+        "liveVersion": "652",
+        "snapshotVersion": "652",
+        "examples": []
+      },
+      {
+        "id": "Q1261",
+        "live": 166,
+        "snapshot": 166,
+        "missing": 0,
+        "extra": 0,
+        "equal": true,
+        "liveVersion": "71465",
+        "snapshotVersion": "71465",
+        "examples": []
+      },
+      {
+        "id": "P2",
+        "live": 54,
+        "snapshot": 54,
+        "missing": 0,
+        "extra": 0,
+        "equal": true,
+        "liveVersion": "34157",
+        "snapshotVersion": "34157",
+        "examples": []
+      },
+      {
+        "id": "Q1215",
+        "live": 160,
+        "snapshot": 160,
+        "missing": 0,
+        "extra": 0,
+        "equal": true,
+        "liveVersion": "72965",
+        "snapshotVersion": "72965",
+        "examples": []
+      },
+      {
+        "id": "Q514",
+        "live": 214,
+        "snapshot": 214,
+        "missing": 0,
+        "extra": 0,
+        "equal": true,
+        "liveVersion": "56680",
+        "snapshotVersion": "56680",
+        "examples": []
+      },
+      {
+        "id": "Q1442",
+        "live": 171,
+        "snapshot": 171,
+        "missing": 0,
+        "extra": 0,
+        "equal": true,
+        "liveVersion": "21837",
+        "snapshotVersion": "21837",
+        "examples": []
+      },
+      {
+        "id": "Q3044",
+        "live": 210,
+        "snapshot": 210,
+        "missing": 0,
+        "extra": 0,
+        "equal": true,
+        "liveVersion": "68688",
+        "snapshotVersion": "68688",
+        "examples": []
+      },
+      {
+        "id": "Q3923",
+        "live": 50,
+        "snapshot": 50,
+        "missing": 0,
+        "extra": 0,
+        "equal": true,
+        "liveVersion": "74259",
+        "snapshotVersion": "74259",
+        "examples": []
+      },
+      {
+        "id": "Q3494",
+        "live": 211,
+        "snapshot": 211,
+        "missing": 0,
+        "extra": 0,
+        "equal": true,
+        "liveVersion": "68800",
+        "snapshotVersion": "68800",
+        "examples": []
+      },
+      {
+        "id": "Q3288",
+        "live": 213,
+        "snapshot": 213,
+        "missing": 0,
+        "extra": 0,
+        "equal": true,
+        "liveVersion": "69058",
+        "snapshotVersion": "69058",
+        "examples": []
+      },
+      {
+        "id": "Q383",
+        "live": 231,
+        "snapshot": 231,
+        "missing": 0,
+        "extra": 0,
+        "equal": true,
+        "liveVersion": "71462",
+        "snapshotVersion": "71462",
+        "examples": []
+      },
+      {
+        "id": "Q100",
+        "live": 43,
+        "snapshot": 43,
+        "missing": 0,
+        "extra": 0,
+        "equal": true,
+        "liveVersion": "1925",
+        "snapshotVersion": "1925",
+        "examples": []
+      },
+      {
+        "id": "Q3554",
+        "live": 156,
+        "snapshot": 156,
+        "missing": 0,
+        "extra": 0,
+        "equal": true,
+        "liveVersion": "71849",
+        "snapshotVersion": "71849",
+        "examples": []
+      },
+      {
+        "id": "Q590",
+        "live": 231,
+        "snapshot": 231,
+        "missing": 0,
+        "extra": 0,
+        "equal": true,
+        "liveVersion": "72350",
+        "snapshotVersion": "72350",
+        "examples": []
+      },
+      {
+        "id": "Q2185",
+        "live": 162,
+        "snapshot": 162,
+        "missing": 0,
+        "extra": 0,
+        "equal": true,
+        "liveVersion": "73036",
+        "snapshotVersion": "73036",
+        "examples": []
+      },
+      {
+        "id": "Q1510",
+        "live": 224,
+        "snapshot": 224,
+        "missing": 0,
+        "extra": 0,
+        "equal": true,
+        "liveVersion": "68095",
+        "snapshotVersion": "68095",
+        "examples": []
+      },
+      {
+        "id": "Q1799",
+        "live": 178,
+        "snapshot": 178,
+        "missing": 0,
+        "extra": 0,
+        "equal": true,
+        "liveVersion": "25007",
+        "snapshotVersion": "25007",
+        "examples": []
+      },
+      {
+        "id": "Q3360",
+        "live": 214,
+        "snapshot": 214,
+        "missing": 0,
+        "extra": 0,
+        "equal": true,
+        "liveVersion": "68782",
+        "snapshotVersion": "68782",
+        "examples": []
+      },
+      {
+        "id": "Q936",
+        "live": 227,
+        "snapshot": 227,
+        "missing": 0,
+        "extra": 0,
+        "equal": true,
+        "liveVersion": "65804",
+        "snapshotVersion": "65804",
+        "examples": []
+      },
+      {
+        "id": "Q472",
+        "live": 236,
+        "snapshot": 236,
+        "missing": 0,
+        "extra": 0,
+        "equal": true,
+        "liveVersion": "67327",
+        "snapshotVersion": "67327",
+        "examples": []
+      },
+      {
+        "id": "Q1522",
+        "live": 227,
+        "snapshot": 227,
+        "missing": 0,
+        "extra": 0,
+        "equal": true,
+        "liveVersion": "67356",
+        "snapshotVersion": "67356",
+        "examples": []
+      },
+      {
+        "id": "Q278",
+        "live": 337,
+        "snapshot": 337,
+        "missing": 0,
+        "extra": 0,
+        "equal": true,
+        "liveVersion": "74428",
+        "snapshotVersion": "74428",
+        "examples": []
+      },
+      {
+        "id": "Q3082",
+        "live": 213,
+        "snapshot": 213,
+        "missing": 0,
+        "extra": 0,
+        "equal": true,
+        "liveVersion": "68834",
+        "snapshotVersion": "68834",
+        "examples": []
+      },
+      {
+        "id": "Q3290",
+        "live": 214,
+        "snapshot": 214,
+        "missing": 0,
+        "extra": 0,
+        "equal": true,
+        "liveVersion": "68663",
+        "snapshotVersion": "68663",
+        "examples": []
+      },
+      {
+        "id": "Q491",
+        "live": 230,
+        "snapshot": 230,
+        "missing": 0,
+        "extra": 0,
+        "equal": true,
+        "liveVersion": "74152",
+        "snapshotVersion": "74152",
+        "examples": []
+      },
+      {
+        "id": "Q721",
+        "live": 231,
+        "snapshot": 231,
+        "missing": 0,
+        "extra": 0,
+        "equal": true,
+        "liveVersion": "73305",
+        "snapshotVersion": "73305",
+        "examples": []
+      },
+      {
+        "id": "Q1224",
+        "live": 224,
+        "snapshot": 224,
+        "missing": 0,
+        "extra": 0,
+        "equal": true,
+        "liveVersion": "66816",
+        "snapshotVersion": "66816",
+        "examples": []
+      }
+    ]
+  },
+  "documents": {
+    "files": 3284,
+    "parsed": 3284,
+    "failures": [],
+    "sampled": 50,
+    "complete": 50,
+    "details": [
+      {
+        "id": "Q2906",
+        "ownTriplesPresent": true,
+        "referenced": 9,
+        "unlabelled": 0
+      },
+      {
+        "id": "Q567",
+        "ownTriplesPresent": true,
+        "referenced": 9,
+        "unlabelled": 0
+      },
+      {
+        "id": "Q3886",
+        "ownTriplesPresent": true,
+        "referenced": 9,
+        "unlabelled": 0
+      },
+      {
+        "id": "Q3453",
+        "ownTriplesPresent": true,
+        "referenced": 9,
+        "unlabelled": 0
+      },
+      {
+        "id": "Q667",
+        "ownTriplesPresent": true,
+        "referenced": 9,
+        "unlabelled": 0
+      },
+      {
+        "id": "Q2584",
+        "ownTriplesPresent": true,
+        "referenced": 9,
+        "unlabelled": 0
+      },
+      {
+        "id": "Q3477",
+        "ownTriplesPresent": true,
+        "referenced": 9,
+        "unlabelled": 0
+      },
+      {
+        "id": "Q2368",
+        "ownTriplesPresent": true,
+        "referenced": 4,
+        "unlabelled": 0
+      },
+      {
+        "id": "Q393",
+        "ownTriplesPresent": true,
+        "referenced": 9,
+        "unlabelled": 0
+      },
+      {
+        "id": "Q3294",
+        "ownTriplesPresent": true,
+        "referenced": 9,
+        "unlabelled": 0
+      },
+      {
+        "id": "Q1302",
+        "ownTriplesPresent": true,
+        "referenced": 9,
+        "unlabelled": 0
+      },
+      {
+        "id": "Q1345",
+        "ownTriplesPresent": true,
+        "referenced": 2,
+        "unlabelled": 0
+      },
+      {
+        "id": "Q1306",
+        "ownTriplesPresent": true,
+        "referenced": 9,
+        "unlabelled": 0
+      },
+      {
+        "id": "Q1313",
+        "ownTriplesPresent": true,
+        "referenced": 9,
+        "unlabelled": 0
+      },
+      {
+        "id": "Q2318",
+        "ownTriplesPresent": true,
+        "referenced": 6,
+        "unlabelled": 0
+      },
+      {
+        "id": "Q3758",
+        "ownTriplesPresent": true,
+        "referenced": 9,
+        "unlabelled": 0
+      },
+      {
+        "id": "Q431",
+        "ownTriplesPresent": true,
+        "referenced": 10,
+        "unlabelled": 0
+      },
+      {
+        "id": "Q559",
+        "ownTriplesPresent": true,
+        "referenced": 9,
+        "unlabelled": 0
+      },
+      {
+        "id": "Q3067",
+        "ownTriplesPresent": true,
+        "referenced": 9,
+        "unlabelled": 0
+      },
+      {
+        "id": "Q2678",
+        "ownTriplesPresent": true,
+        "referenced": 9,
+        "unlabelled": 0
+      },
+      {
+        "id": "Q234",
+        "ownTriplesPresent": true,
+        "referenced": 2,
+        "unlabelled": 0
+      },
+      {
+        "id": "Q1351",
+        "ownTriplesPresent": true,
+        "referenced": 9,
+        "unlabelled": 0
+      },
+      {
+        "id": "Q2138",
+        "ownTriplesPresent": true,
+        "referenced": 10,
+        "unlabelled": 0
+      },
+      {
+        "id": "Q119",
+        "ownTriplesPresent": true,
+        "referenced": 2,
+        "unlabelled": 0
+      },
+      {
+        "id": "Q1261",
+        "ownTriplesPresent": true,
+        "referenced": 4,
+        "unlabelled": 0
+      },
+      {
+        "id": "P2",
+        "ownTriplesPresent": true,
+        "referenced": 1,
+        "unlabelled": 0
+      },
+      {
+        "id": "Q1215",
+        "ownTriplesPresent": true,
+        "referenced": 3,
+        "unlabelled": 0
+      },
+      {
+        "id": "Q514",
+        "ownTriplesPresent": true,
+        "referenced": 10,
+        "unlabelled": 0
+      },
+      {
+        "id": "Q1442",
+        "ownTriplesPresent": true,
+        "referenced": 9,
+        "unlabelled": 0
+      },
+      {
+        "id": "Q3044",
+        "ownTriplesPresent": true,
+        "referenced": 9,
+        "unlabelled": 0
+      },
+      {
+        "id": "Q3923",
+        "ownTriplesPresent": true,
+        "referenced": 4,
+        "unlabelled": 0
+      },
+      {
+        "id": "Q3494",
+        "ownTriplesPresent": true,
+        "referenced": 9,
+        "unlabelled": 0
+      },
+      {
+        "id": "Q3288",
+        "ownTriplesPresent": true,
+        "referenced": 9,
+        "unlabelled": 0
+      },
+      {
+        "id": "Q383",
+        "ownTriplesPresent": true,
+        "referenced": 9,
+        "unlabelled": 0
+      },
+      {
+        "id": "Q100",
+        "ownTriplesPresent": true,
+        "referenced": 2,
+        "unlabelled": 0
+      },
+      {
+        "id": "Q3554",
+        "ownTriplesPresent": true,
+        "referenced": 3,
+        "unlabelled": 0
+      },
+      {
+        "id": "Q590",
+        "ownTriplesPresent": true,
+        "referenced": 9,
+        "unlabelled": 0
+      },
+      {
+        "id": "Q2185",
+        "ownTriplesPresent": true,
+        "referenced": 5,
+        "unlabelled": 0
+      },
+      {
+        "id": "Q1510",
+        "ownTriplesPresent": true,
+        "referenced": 9,
+        "unlabelled": 0
+      },
+      {
+        "id": "Q1799",
+        "ownTriplesPresent": true,
+        "referenced": 9,
+        "unlabelled": 0
+      },
+      {
+        "id": "Q3360",
+        "ownTriplesPresent": true,
+        "referenced": 9,
+        "unlabelled": 0
+      },
+      {
+        "id": "Q936",
+        "ownTriplesPresent": true,
+        "referenced": 9,
+        "unlabelled": 0
+      },
+      {
+        "id": "Q472",
+        "ownTriplesPresent": true,
+        "referenced": 10,
+        "unlabelled": 0
+      },
+      {
+        "id": "Q1522",
+        "ownTriplesPresent": true,
+        "referenced": 9,
+        "unlabelled": 0
+      },
+      {
+        "id": "Q278",
+        "ownTriplesPresent": true,
+        "referenced": 17,
+        "unlabelled": 0
+      },
+      {
+        "id": "Q3082",
+        "ownTriplesPresent": true,
+        "referenced": 9,
+        "unlabelled": 0
+      },
+      {
+        "id": "Q3290",
+        "ownTriplesPresent": true,
+        "referenced": 9,
+        "unlabelled": 0
+      },
+      {
+        "id": "Q491",
+        "ownTriplesPresent": true,
+        "referenced": 9,
+        "unlabelled": 0
+      },
+      {
+        "id": "Q721",
+        "ownTriplesPresent": true,
+        "referenced": 9,
+        "unlabelled": 0
+      },
+      {
+        "id": "Q1224",
+        "ownTriplesPresent": true,
+        "referenced": 9,
+        "unlabelled": 0
+      }
+    ]
+  }
+}

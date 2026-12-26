@@ -75,18 +75,19 @@ for (const feature of wanted) {
   const candidates = seededSample(list.entities.filter(id => features.get(id)?.has(feature) && !chosen.includes(id)), 2, 7);
   chosen.push(...candidates.slice(0, feature === 'qualifier' || feature === 'reference' ? 2 : 1));
 }
-const rest = seededSample(list.entities.filter(id => !chosen.includes(id)), 20, 11);
-while (chosen.length < 20) {
+// Up to 50 candidates fit in one API request; entities edited since the snapshot are skipped afterwards.
+const rest = seededSample(list.entities.filter(id => !chosen.includes(id)), 50, 11);
+while (chosen.length < 50) {
   chosen.push(rest.shift()!);
 }
-const ids = chosen.slice(0, 20);
+const ids = chosen.slice(0, 50);
 
 const fetcher = new PoliteFetcher(config);
 const url = `${config.apiUrl}?${new URLSearchParams({
   action: 'wbgetentities', ids: ids.join('|'), props: 'claims|labels|info', languages: 'en', format: 'json',
 })}`;
 const live = JSON.parse((await fetcher.get(url, 'application/json')).body);
-const fixtures = ids.map(id => {
+const candidates = ids.map(id => {
   const entity = live.entities[id];
   const claims = Object.values<any[]>(entity.claims ?? {}).flat();
   return {
@@ -100,9 +101,13 @@ const fixtures = ids.map(id => {
     snapshotRevision: versions.get(id),
   };
 });
+const changed = candidates.filter(f => f.liveRevision !== f.snapshotRevision);
+const fixtures = candidates.filter(f => f.liveRevision === f.snapshotRevision).slice(0, 20);
 writeFileSync(resolve(ROOT, 'packages/eval/fixtures/entities.json'), `${JSON.stringify({
   fetchedAt: new Date().toISOString(),
   source: `${config.apiUrl}?action=wbgetentities`,
+  skippedAsChangedSinceSnapshot: changed.map(f => f.id),
   fixtures,
 }, null, 2)}\n`);
-console.log(fixtures.map(f => `${f.id} s=${f.statements} q=${f.qualifiers} r=${f.references} ${f.features.join(',')}${f.liveRevision === f.snapshotRevision ? '' : ' CHANGED'}`).join('\n'));
+console.log(fixtures.map(f => `${f.id} s=${f.statements} q=${f.qualifiers} r=${f.references} ${f.features.join(',')}`).join('\n'));
+console.log(`Skipped as changed since the snapshot: ${changed.map(f => f.id).join(', ') || 'none'}`);

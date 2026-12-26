@@ -1,0 +1,299 @@
+{
+  "fetchedAt": "2026-12-26T11:01:30.237Z",
+  "source": "https://wikibase.world/w/api.php?action=wbgetentities",
+  "skippedAsChangedSinceSnapshot": [],
+  "fixtures": [
+    {
+      "id": "Q1",
+      "label": "Wikidata",
+      "features": [
+        "commons",
+        "monolingual",
+        "preferred",
+        "qualifier",
+        "quantity",
+        "reference",
+        "time"
+      ],
+      "statements": 433,
+      "qualifiers": 32,
+      "references": 67,
+      "liveRevision": 74481,
+      "snapshotRevision": 74481
+    },
+    {
+      "id": "Q10",
+      "label": "Wikibase site",
+      "features": [],
+      "statements": 2,
+      "qualifiers": 0,
+      "references": 0,
+      "liveRevision": 34139,
+      "snapshotRevision": 34139
+    },
+    {
+      "id": "P36",
+      "label": "Wikidata entity identifier",
+      "features": [],
+      "statements": 1,
+      "qualifiers": 0,
+      "references": 0,
+      "liveRevision": 34145,
+      "snapshotRevision": 34145
+    },
+    {
+      "id": "P3",
+      "label": "instance of",
+      "features": [
+        "reference"
+      ],
+      "statements": 3,
+      "qualifiers": 0,
+      "references": 1,
+      "liveRevision": 74273,
+      "snapshotRevision": 74273
+    },
+    {
+      "id": "Q308",
+      "label": "Geoscience Knowledgebase",
+      "features": [
+        "qualifier",
+        "quantity",
+        "reference",
+        "time"
+      ],
+      "statements": 26,
+      "qualifiers": 4,
+      "references": 5,
+      "liveRevision": 62676,
+      "snapshotRevision": 62676
+    },
+    {
+      "id": "Q1116",
+      "label": "ITKophyo",
+      "features": [
+        "qualifier",
+        "quantity",
+        "reference",
+        "time"
+      ],
+      "statements": 26,
+      "qualifiers": 4,
+      "references": 2,
+      "liveRevision": 71713,
+      "snapshotRevision": 71713
+    },
+    {
+      "id": "Q2716",
+      "label": "FictionBase",
+      "features": [
+        "qualifier",
+        "quantity",
+        "reference",
+        "time"
+      ],
+      "statements": 25,
+      "qualifiers": 4,
+      "references": 2,
+      "liveRevision": 66574,
+      "snapshotRevision": 66574
+    },
+    {
+      "id": "Q2278",
+      "label": "furrnations.miraheze.org",
+      "features": [
+        "quantity",
+        "reference",
+        "time"
+      ],
+      "statements": 17,
+      "qualifiers": 0,
+      "references": 2,
+      "liveRevision": 73077,
+      "snapshotRevision": 73077
+    },
+    {
+      "id": "Q221",
+      "label": "Semantic MediaWiki",
+      "features": [
+        "commons",
+        "preferred",
+        "qualifier",
+        "reference",
+        "time"
+      ],
+      "statements": 15,
+      "qualifiers": 6,
+      "references": 1,
+      "liveRevision": 4319,
+      "snapshotRevision": 4319
+    },
+    {
+      "id": "Q81",
+      "label": "Beta Wikimedia Commons",
+      "features": [
+        "commons",
+        "deprecated",
+        "novalue",
+        "quantity",
+        "time"
+      ],
+      "statements": 23,
+      "qualifiers": 0,
+      "references": 0,
+      "liveRevision": 69752,
+      "snapshotRevision": 69752
+    },
+    {
+      "id": "Q80",
+      "label": "Test Wikimedia Commons",
+      "features": [
+        "novalue",
+        "quantity",
+        "reference",
+        "time"
+      ],
+      "statements": 19,
+      "qualifiers": 0,
+      "references": 1,
+      "liveRevision": 73388,
+      "snapshotRevision": 73388
+    },
+    {
+      "id": "Q429",
+      "label": "Hyperstage",
+      "features": [
+        "monolingual",
+        "qualifier",
+        "quantity",
+        "reference",
+        "somevalue",
+        "time"
+      ],
+      "statements": 30,
+      "qualifiers": 4,
+      "references": 3,
+      "liveRevision": 71881,
+      "snapshotRevision": 71881
+    },
+    {
+      "id": "Q1326",
+      "label": "Wikibase Migrator Test",
+      "features": [
+        "monolingual",
+        "qualifier",
+        "quantity",
+        "reference",
+        "time"
+      ],
+      "statements": 28,
+      "qualifiers": 4,
+      "references": 3,
+      "liveRevision": 74185,
+      "snapshotRevision": 74185
+    },
+    {
+      "id": "Q30",
+      "label": "FactGrid",
+      "features": [
+        "commons",
+        "qualifier",
+        "quantity",
+        "reference",
+        "time"
+      ],
+      "statements": 35,
+      "qualifiers": 4,
+      "references": 20,
+      "liveRevision": 73519,
+      "snapshotRevision": 73519
+    },
+    {
+      "id": "Q478",
+      "label": "FrameNet Test4",
+      "features": [
+        "qualifier",
+        "quantity",
+        "reference",
+        "time"
+      ],
+      "statements": 26,
+      "qualifiers": 4,
+      "references": 2,
+      "liveRevision": 67797,
+      "snapshotRevision": 67797
+    },
+    {
+      "id": "Q1247",
+      "label": "kollektiv.wikibase.cloud",
+      "features": [
+        "qualifier",
+        "quantity",
+        "reference",
+        "time"
+      ],
+      "statements": 21,
+      "qualifiers": 4,
+      "references": 1,
+      "liveRevision": 22955,
+      "snapshotRevision": 22955
+    },
+    {
+      "id": "Q422",
+      "label": "Éléments topographiques",
+      "features": [
+        "qualifier",
+        "quantity",
+        "reference",
+        "time"
+      ],
+      "statements": 25,
+      "qualifiers": 4,
+      "references": 2,
+      "liveRevision": 66448,
+      "snapshotRevision": 66448
+    },
+    {
+      "id": "P8",
+      "label": "query service SPARQL endpoint URL",
+      "features": [
+        "reference"
+      ],
+      "statements": 2,
+      "qualifiers": 0,
+      "references": 1,
+      "liveRevision": 74279,
+      "snapshotRevision": 74279
+    },
+    {
+      "id": "Q864",
+      "label": "joomla",
+      "features": [
+        "qualifier",
+        "quantity",
+        "reference",
+        "time"
+      ],
+      "statements": 24,
+      "qualifiers": 4,
+      "references": 1,
+      "liveRevision": 56681,
+      "snapshotRevision": 56681
+    },
+    {
+      "id": "Q936",
+      "label": "Local Government Data Testing",
+      "features": [
+        "qualifier",
+        "quantity",
+        "reference",
+        "time"
+      ],
+      "statements": 26,
+      "qualifiers": 4,
+      "references": 2,
+      "liveRevision": 65804,
+      "snapshotRevision": 65804
+    }
+  ]
+}

@@ -25,9 +25,21 @@ test('F1: Wikidata items shown as values get labels from Wikidata', async({ page
   await page.goto('./#/entity/Q1');
   await expect(page.locator('.wikidata')).toHaveAttribute('data-wikidata', 'ready', { timeout: 60_000 });
   const runs = await page.evaluate(() => (window.__swr as unknown as { queries: { name: string; sources: number; rows: number }[] }).queries);
-  const labels = runs.find(r => r.name === 'wikidata-labels');
-  expect(labels?.sources).toBe(2);
-  expect(labels?.rows).toBeGreaterThan(0);
+  expect(runs.find(r => r.name === 'wikidata-panel')?.sources).toBe(2);
+  const items = page.locator('.wikidata .wd-value a[href^="http://www.wikidata.org/entity/"]');
+  expect(await items.count()).toBeGreaterThan(0);
+  for (const text of await items.allTextContents()) {
+    expect(text).not.toMatch(/^Q\d+$/u);
+  }
+});
+
+test('F2: the panel is joined by Comunica, not by the app', async({ page }) => {
+  await page.goto('./#/entity/Q1');
+  await expect(page.locator('.wikidata')).toHaveAttribute('data-wikidata', 'ready', { timeout: 60_000 });
+  const runs = await page.evaluate(() => (window.__swr as unknown as { queries: { name: string; sources: number }[] }).queries);
+  const panel = runs.filter(r => r.name.startsWith('wikidata-') && r.name !== 'wikidata-labels');
+  expect(panel.map(r => r.name).sort()).toEqual([ 'wikidata-description', 'wikidata-panel' ]);
+  expect(panel.every(r => r.sources === 2)).toBe(true);
 });
 
 test('no unbound query is sent to Wikidata', async({ page }) => {

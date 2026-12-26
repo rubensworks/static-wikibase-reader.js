@@ -1,7 +1,13 @@
-# F2: facts about the Wikidata counterpart of a local entity, over both sources, with no SERVICE clause.
-# The counterpart is resolved from the snapshot first and given as a constant: when it was bound through a join,
-# Comunica sent the open pattern "?counterpart wdt:P31 ?value" to Wikidata.
-SELECT ?property ?value WHERE {
-  VALUES ?property { {{panelProperties}} }
-  {{counterpart}} ?property ?value .
+# F2: facts about the Wikidata counterpart of a local entity, in one query over both sources, with no SERVICE clause.
+# Comunica binds the counterpart from the snapshot into the request to Wikidata. The properties are a FILTER, not
+# VALUES: with VALUES, Comunica 5.6.1 joined VALUES with the Wikidata pattern first and sent
+# "?counterpart wdt:P31 ?value" to Wikidata. The REGEX keeps text from the snapshot out of the IRI sent to Wikidata.
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?counterpart ?property ?value ?valueLabel WHERE {
+  {{entity}} {{linkPredicate}} ?id .
+  FILTER(REGEX(STR(?id), "^[PQL][1-9][0-9]*$"))
+  BIND(IRI(CONCAT({{wikidataEntityBase}}, STR(?id))) AS ?counterpart)
+  ?counterpart ?property ?value .
+  FILTER(?property IN ({{panelProperties}}))
+  OPTIONAL { ?value rdfs:label ?valueLabel . FILTER(LANG(?valueLabel) = {{lang}}) }
 }

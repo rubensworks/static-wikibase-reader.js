@@ -425,25 +425,16 @@ export interface WikidataPanel {
   facts: { property: string; value: RDF.Term; label?: string }[];
 }
 
-/**
- * F2: one query over the local source and Wikidata, joined on the counterpart IRI built from the link property.
- */
+/** F2: two queries over the local source and Wikidata, each joined on the counterpart IRI built from the link property. */
 export async function loadWikidataPanel(id: string, backend: Backend): Promise<WikidataPanel | undefined> {
   const local = await localSource(backend, id);
   const link = config.wikidata.link.property;
   const predicates = await directClaims([ link ], [ local ]);
-  const ids = await select('wikidata-link', {
+  const params = {
     entity: term.iri(iri.entity(id)),
     linkPredicate: term.iri(predicates.get(link)!),
-  }, [ local ]);
-  const qid = ids.map(r => r.id.value).find(v => /^[PQL]\d+$/u.test(v));
-  if (!qid) {
-    return undefined;
-  }
-  const counterpart = `${config.wikidata.entityBase}${qid}`;
-  const params = {
-    counterpart: term.iri(counterpart),
-    panelProperties: config.wikidata.panelProperties.map(p => term.iri(config.wikidata.directPropertyBase + p)).join(' '),
+    wikidataEntityBase: term.literal(config.wikidata.entityBase),
+    panelProperties: config.wikidata.panelProperties.map(p => term.iri(config.wikidata.directPropertyBase + p)).join(', '),
     lang: term.literal(config.wikidata.languageTag),
   };
   const sources = [ local, wikidataSource ];
@@ -451,20 +442,22 @@ export async function loadWikidataPanel(id: string, backend: Backend): Promise<W
     select('wikidata-panel', params, sources),
     select('wikidata-description', params, sources),
   ]);
+  const counterpart = descriptions[0]?.counterpart?.value;
+  if (!counterpart) {
+    return undefined;
+  }
   const seen = new Set<string>();
   const unique = facts.filter(r => {
     const key = `${r.property.value} ${r.value.value}`;
     return !seen.has(key) && seen.add(key);
   });
-  const entityValues = [ ...new Set(unique.map(r => r.value.value).filter(v => v.startsWith(config.wikidata.entityBase))) ];
-  const labels = await loadExternalLabels(entityValues, backend, id);
   return {
     counterpart,
-    description: descriptions[0]?.description?.value,
+    description: descriptions.find(r => r.description)?.description.value,
     facts: unique.map(r => ({
       property: r.property.value.slice(config.wikidata.directPropertyBase.length),
       value: r.value,
-      label: labels.get(r.value.value),
+      label: r.valueLabel?.value,
     })),
   };
 }
@@ -480,7 +473,9 @@ export async function loadExternalLabels(iris: string[], backend: Backend, id: s
     lang: term.literal(config.wikidata.languageTag),
   }, [ await localSource(backend, id), wikidataSource ]);
   for (const row of rows) {
-    out.set(row.entity.value, row.label.value);
+    if (row.label) {
+      out.set(row.entity.value, row.label.value);
+    }
   }
   return out;
 }

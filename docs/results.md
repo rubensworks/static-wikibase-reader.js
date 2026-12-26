@@ -9,14 +9,14 @@ on measured values or as taken from documentation.
 | Claim | Verdict | Evidence |
 | --- | --- | --- |
 | Serverless reading: entity pages from static files are about as fast as the live wiki | **Yes for backend A, no for backend B** | Cold, unthrottled, from GitHub Pages: A 419 ms, B 4.3 s, live wiki 490 ms (p50). On 4G, A is 3.0 s cold and B 22.5 s; the live wiki could not be measured on 4G |
-| Transparent federation: one query spans the snapshot and Wikidata, no `SERVICE` clause | **Partly** | No `SERVICE` clause, and pages render with Wikidata down. But each Wikidata pattern had to be bound by hand, and an unbound version sent full scans to Wikidata (see the incident) |
+| Transparent federation: one query spans the snapshot and Wikidata, no `SERVICE` clause | **Partly** | No `SERVICE` clause, pages render with Wikidata down, and Comunica does every join between the snapshot and Wikidata, with batched `VALUES` requests. But whether a Wikidata pattern is sent bound depends on how the query is written: an equivalent query with `VALUES` sent full scans to Wikidata (see the incident) |
 | Usable entry point: name search without a search server | **Yes** | p95 of 22 ms per keystroke, 172 KB for the first query, 100 of 100 exact labels in the top 5. No live baseline (rate limit) |
 
 | Milestone | Status |
 | --- | --- |
 | M1 snapshot | Done. 50 of 50 sampled entities equal live data. The query service check was impossible (HTTP 502) |
 | M2 entity documents | Done. 3,284 of 3,284 parse, 50 of 50 complete |
-| M3 reader on backend A | Done. 58 of 58 tests pass on a plain static server and on GitHub Pages |
+| M3 reader on backend A | Done. 59 of 59 tests pass on a plain static server and on GitHub Pages |
 | M4 search | Done. All three targets met |
 | M5 federation F1, F2, F3 | Done, with the caveats above. F1 only occurs in the panel in this instance |
 | M6 backend B | Done. The suite passes with `?backend=b`. About nine times slower than the live wiki on a real network |
@@ -85,7 +85,7 @@ to, so that a page needs no second request.
 
 ## M3: reader app on backend A
 
-The Playwright suite (`npm test`) runs 58 tests against the plain static server. All 58 pass on the full snapshot,
+The Playwright suite (`npm test`) runs 59 tests against the plain static server. All 59 pass on the full snapshot,
 including the 20 fixture entities on both backends, compared with live counts:
 
 | Entity | Statements | Qualifiers | References | Features covered |
@@ -233,43 +233,58 @@ live search baseline.
 
 ## M5: federation
 
-Measured at 12:24 UTC, unthrottled, against the live Wikidata Query Service (`query.wikidata.org`). Setup as above.
-Raw data: `packages/eval/results/federation.csv`. No query file contains `SERVICE`; a test checks this.
-Comunica picks the sources for each pattern itself.
+Measured unthrottled against the live Wikidata Query Service (`query.wikidata.org`). Setup as above. No query file
+contains `SERVICE`; a test checks this. Comunica picks the sources for each pattern itself and does the joins between
+the snapshot and Wikidata.
+
+The panel was measured twice, with the same script and the same entities:
+
+- at 12:24 UTC, with the join done by the app: it read the counterpart from the snapshot, then queried both sources
+  with that counterpart as a constant (`packages/eval/results/federation.csv`);
+- at 14:36 UTC, with the join done by Comunica, in two queries that each start from the local entity
+  (`packages/eval/results/federation-comunica-join.csv`). This is the current version. It also uses rdf-stores for
+  backend A.
 
 **F2, the From Wikidata panel.** It runs on the 40 sampled entities that link to Wikidata through P36, on backend A.
 The panel shows the counterpart's description and the statements for seven configured Wikidata properties
-(P31, P17, P571, P856, P18, P625, P154), plus labels for the values that are items. The join between the snapshot and
-Wikidata is done by the app, not inside one query. The app first reads the counterpart from the snapshot
-(`wikidata-link.rq`), then runs the panel queries over both sources with that counterpart as a constant. For these
-queries, Comunica only selects the sources (ASK queries) and passes the query on to Wikidata. Only the F3 lists join
-both sources inside one query.
+(P31, P17, P571, P856, P18, P625, P154), plus labels for the values that are items. `wikidata-panel.rq` reads the
+link from the snapshot, builds the counterpart IRI with `BIND`, and joins it with the Wikidata statements and their
+labels. Comunica sends 3 ASK queries for source selection, then one request with `VALUES ?counterpart { ... }` and
+one with `VALUES ?value { ... }` for the labels. `wikidata-description.rq` does the same for the description.
 
-| Wikidata | Runs | Page ready p50 ms | Panel failed | Panel done p50 / p95 ms | WDQS requests p50 / max | WDQS KB p50 |
-| --- | --- | --- | --- | --- | --- | --- |
-| Reachable | 40 | 253 | 1 of 40 | 703 / 3,600 | 7 / 11 | 9.8 |
-| Blocked | 20 | 253 | 20 of 20, by design | notice after 317 / 463 | 4 attempted, all refused | 0 |
+| Join | Wikidata | Runs | Page ready p50 ms | Panel failed | Panel done p50 / p95 ms | WDQS requests p50 / max | WDQS KB p50 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Comunica | Reachable | 40 | 295 | 0 of 40 | 691 / 873 | 7 / 7 | 9.6 |
+| Comunica | Blocked | 20 | 294 | 20 of 20, by design | notice after 409 / 717 | 7 or 8 attempted, all refused | 0 |
+| App | Reachable | 40 | 253 | 1 of 40 | 703 / 3,600 | 7 / 11 | 9.8 |
+| App | Blocked | 20 | 253 | 20 of 20, by design | notice after 317 / 463 | 4 attempted, all refused | 0 |
 
-The failure with Wikidata reachable was on P22. Its description query, bound to the constant counterpart P813,
-got no answer within the 20 s client timeout. The panel then shows its notice instead of the statements it already
-had. Showing partial results would be better.
+With the join in Comunica, the panel takes the same time at the median and as many requests. The page itself does
+not wait for Wikidata; its 42 ms slower median comes from the store change (about 15 ms in its own comparison) and
+run-to-run variation. The p95 of the app-joined run is dominated by slow Wikidata answers, among them the one
+failure: on P22, the description query, bound to the constant counterpart P813, got no answer within the 20 s client
+timeout. The panel then shows its notice instead of the statements it already had. Showing partial results would be
+better. With Wikidata blocked, the notice comes about 90 ms later than before, after more refused ASK queries.
 
-With Wikidata blocked, all 20 pages rendered with all their statements, at the same time as with Wikidata
-reachable, and the panel showed its notice.
+With Wikidata blocked, all pages rendered with all their statements, at the same time as with Wikidata reachable,
+and the panel showed its notice.
 
-Time per query, in the 39 panels that loaded:
+Time per query, in the panels that loaded:
 
-| Query | Runs | p50 ms | p95 ms |
-| --- | --- | --- | --- |
-| `wikidata-panel` (statements of the counterpart) | 39 | 229 | 1,190 |
-| `wikidata-description` | 39 | 191 | 1,388 |
-| `wikidata-labels` (F1, see below) | 36 | 142 | 416 |
+| Query | Join | Runs | p50 ms | p95 ms |
+| --- | --- | --- | --- | --- |
+| `wikidata-panel` (statements of the counterpart, with value labels) | Comunica | 40 | 379 | 546 |
+| `wikidata-description` (counterpart and description) | Comunica | 40 | 249 | 364 |
+| `wikidata-panel` (statements of the constant counterpart) | App | 39 | 229 | 1,190 |
+| `wikidata-description` | App | 39 | 191 | 1,388 |
+| `wikidata-labels` (F1, after the panel query) | App | 36 | 142 | 416 |
 
 **F1, labels of Wikidata items shown as values.** The plan expected Wikidata items as values in the local
 statements, mostly units. There are none in this instance. All 1,964 quantity units are Q199, which means "no unit"
 and is not shown, and the calendar models are not shown as links. F1 is therefore exercised only by the labels of
-the panel's values. The `wikidata-labels` query looks them up over both sources with a `VALUES` block (36 runs
-above). The F1 sample in the measurement script was empty, so there are no separate F1 rows.
+the panel's values, which `wikidata-panel.rq` now looks up over both sources inside the same query. The separate
+`wikidata-labels.rq` remains for values in local statements, but the F1 sample in the measurement script is empty, so
+there are no separate F1 rows.
 
 **F3, federated lists.** One query each over the snapshot and Wikidata, on the list page, 5 runs each:
 
@@ -278,14 +293,17 @@ above). The F1 sample in the measurement script was empty, so there are no separ
 | Hosts by country (local class Q11 through P3, Wikidata P17) | 4 | 755 / 991 | 8 | 11 | 62 | 1,110 |
 | Linked items by inception (Wikidata P571) | 23 | 849 / 1,025 | 15 | 21 | 99 to 101 | 1,483 |
 
+The 14:36 run, with unchanged list queries, gave 845 / 1,096 ms and 917 / 953 ms with the same request counts.
+
 The list pages read the snapshot from `data.hdt` on both backends, and they read 1.1 to 1.5 MB of it per list. The
 earlier versions of F3 that failed are listed under the Comunica findings.
 
-**Verdict on "transparent federation".** No `SERVICE` clause is needed, and the pages work with Wikidata down.
-But this only worked after every Wikidata pattern was bound by a constant or by values that come from the
-snapshot. Before that, the same queries sent unbound scans to Wikidata, as described in the incident below. A
-query author still has to know which source answers each pattern, so the federation is not transparent in the
-sense the plan meant.
+**Verdict on "transparent federation".** No `SERVICE` clause is needed, the pages work with Wikidata down, and
+Comunica does the joins and batches the bindings it sends to Wikidata. But whether a Wikidata pattern is sent bound
+depends on the shape of the query, not on what it means: `FILTER(?property IN (...))` gives a bound request, while
+the equivalent `VALUES ?property { ... }` gave unbound scans, as described in the incident below. A query author
+still has to know how the planner treats each shape, so the federation is not transparent in the sense the plan
+meant.
 
 ## M6: backend B, HDT over range requests
 
@@ -401,10 +419,12 @@ and one debugging run on Q92.
 
 The cause was the first version of the From Wikidata panel query. It bound the counterpart IRI through `BIND`
 and the panel properties through `VALUES`. Comunica's join planner then sent the Wikidata pattern before the
-counterpart was bound. The reader now:
+counterpart was bound; the Comunica findings below give the exact cause. At first the reader worked around this by
+resolving the counterpart in the app and passing it as a constant. It now writes the panel properties as a
+`FILTER(?property IN (...))`, so that Comunica binds the counterpart itself. In addition, the reader:
 
-- resolves the counterpart from the snapshot first and passes it to the query as a constant (`wikidata-link.rq`);
-- refuses, in the fetch layer, any SELECT to Wikidata whose triple patterns are all unbound (`packages/app/src/guard.ts`);
+- refuses, in the fetch layer, any SELECT to Wikidata with a triple pattern whose subject is neither a constant
+  nor bound by `VALUES` (`packages/app/src/guard.ts`);
 - stops reading any Wikidata response after 10 MB.
 
 A Playwright test now checks that every SELECT sent to Wikidata is bound. This was a real load on a shared public
@@ -412,9 +432,15 @@ service, caused by this project, and it is reported here for that reason.
 
 ### Comunica 5.6.1
 
-- **Join order can leave remote patterns unbound** (see the incident above). For a federated query, whether a pattern
-  is sent bound or as a full scan depends on the planner, not on the query as written. This is the biggest risk of
-  "transparent" federation against a large public endpoint.
+- **Join order can leave remote patterns unbound** (see the incident above). The panel query joined three entries:
+  the `BIND` over the local link pattern (cardinality 1), the pattern `?counterpart ?property ?value` over both
+  sources (cardinality unknown, since count queries are off), and `VALUES ?property` (7 rows). The selectivity
+  sort of the join entries put them in the order VALUES, Wikidata pattern, `BIND`. `inner-multi-bind` then refused,
+  because it does not bind into an Extend among the remaining entries, and `inner-multi-smallest` first joined
+  `VALUES` with the Wikidata pattern by a bind join. That sent `?counterpart wdt:P31 ?value` to Wikidata. With
+  `FILTER(?property IN (...))` instead of `VALUES`, there are two entries and the counterpart is bound first. This is
+  the biggest risk of "transparent" federation against a large public endpoint: two equivalent queries get a bound
+  and an unbound plan.
 - **The SPARQL endpoint's service description is downloaded with more than one source.** The
   `force-sparql` dereference actor only skips it when there is exactly one query source. With the snapshot and
   Wikidata together, Comunica fetched Wikidata's 19.6 MB service description, which took 24.2 s, before every
@@ -422,16 +448,19 @@ service, caused by this project, and it is reported here for that reason.
 - **Batched source-selection ASKs do not work on Wikidata's Blazegraph.** The batched form
   `SELECT (EXISTS {...} AS ?ask0) (EXISTS {...} AS ?ask1) ...` came back as one empty binding, so no answer could be
   read. Single ASK queries work (0.10 to 0.13 s each), so the reader sets `batchAskQueries: false`.
-- **Patterns that both sources may answer are bind-joined one binding per request.** A list that sorted by
-  `wikibase:sitelinks` sent 140 requests to Wikidata. The snapshot also uses that predicate, on its dataset nodes, so
-  both sources stayed selected (`packages/eval/results/f3-shared-predicate.json`).
+- **An inner bind join can send one binding per request.** For the same `VALUES` of 4 IRIs and the same pattern
+  `?entity rdfs:label ?label`, an inner join used `inner-bind` and sent 4 requests, while the same pattern inside
+  `OPTIONAL` used `optional-bind-source` and sent one request with all 4 IRIs. A list that sorted by
+  `wikibase:sitelinks` sent 140 requests to Wikidata this way. The snapshot also uses that predicate, on its dataset
+  nodes, so both sources stayed selected (`packages/eval/results/f3-shared-predicate.json`).
 - **Variable predicates prevent source pruning.** The first F3 query looked up its predicates inside the query.
   It sent 830 requests to Wikidata and returned no rows in 24.2 s (`packages/eval/results/f3-variable-predicate.json`).
 - **COUNT queries for cardinality estimates** were sent to Wikidata until `cardinalityCountQueries` was turned off.
 
-The working federated queries therefore keep every Wikidata pattern bound by a constant or a `VALUES` block that
-the snapshot fills, and use only Wikidata predicates on the Wikidata side. That works, but it is "no `SERVICE`
-clause" rather than "no thought about sources": the query author still has to know which source answers which pattern.
+The working federated queries therefore start every Wikidata pattern from data in the snapshot, avoid shapes that
+give an unbound plan, and use only Wikidata predicates on the Wikidata side. That works, but it is "no `SERVICE`
+clause" rather than "no thought about sources": the query author still has to know which source answers which pattern
+and how the planner orders the joins.
 
 ### hdt-js at commit 861a3f0, over HTTP range requests
 

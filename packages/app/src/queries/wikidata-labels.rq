@@ -1,7 +1,7 @@
 # F1: labels of IRIs that appear as values, wherever they are described.
+# OPTIONAL makes Comunica 5.6.1 send the IRIs to Wikidata in one VALUES block; as an inner join it sends one per IRI.
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 SELECT ?entity ?label WHERE {
   VALUES ?entity { {{values}} }
-  ?entity rdfs:label ?label .
-  FILTER(LANG(?label) = {{lang}})
+  OPTIONAL { ?entity rdfs:label ?label . FILTER(LANG(?label) = {{lang}}) }
 }

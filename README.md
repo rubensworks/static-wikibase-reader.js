@@ -62,9 +62,10 @@ p50 values:
   requests defeat.
 - **Search** meets every target: 22 ms per keystroke (p95), 172 KB for the first query, and 100 of 100 exact labels in
   the top 5.
-- **Federation** works without `SERVICE` clauses, and pages render with Wikidata down. But every Wikidata pattern
-  had to be bound by hand. While that was not yet done, an early version sent unbound scans to the Wikidata Query
-  Service; [`docs/results.md`](docs/results.md) describes that incident.
+- **Federation** works without `SERVICE` clauses, pages render with Wikidata down, and Comunica does the joins with
+  the snapshot. But whether a Wikidata pattern is sent bound depends on how the query is written: an early version
+  with `VALUES` sent unbound scans to the Wikidata Query Service; [`docs/results.md`](docs/results.md) describes that
+  incident and its cause.
 
 ## Repository layout
 

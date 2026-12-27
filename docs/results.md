@@ -672,7 +672,10 @@ service, caused by this project, and it is reported here for that reason.
   on one engine, over the same URL of a Turtle or JSON-LD document, gave 7 and 6 rows where one query alone gives
   7, and 3 and 3 rows for the same query with `OPTIONAL`. They also fetched the document 41 to 212 times instead of
   once or twice. This happens with 5.6.1 and with `next/minor`, and not with SPARQL endpoint sources. The ORCID page
-  runs its three queries one after the other for that reason. It is not reported or fixed in Comunica yet.
+  runs its three queries one after the other for that reason. The cause is that a source shared by all queries
+  of an engine kept one parsed document per URL: without cache headers, each query evicted the other's, and
+  patterns answered from different parses do not join on blank nodes. Fixed in
+  [comunica#2188](https://github.com/comunica/comunica/pull/2188) (open), which keeps one parse per query.
 - **Bind-source joins send blocks of 25 bindings by default.** For 394 DOIs that meant 16 requests per endpoint;
   the ORCID page sets 200.
 - **An inner bind join can send one binding per request.** For the same `VALUES` of 4 IRIs and the same pattern

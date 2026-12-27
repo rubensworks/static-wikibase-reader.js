@@ -1,0 +1,50 @@
+{
+  "@context": [
+    "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/config-query-sparql/^5.0.0/components/context.jsonld",
+    "https://linkedsoftwaredependencies.org/bundles/npm/componentsjs/^6.0.0/components/context.jsonld",
+    "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-optimize-query-operation-prune-empty-source-operations/^5.0.0/components/context.jsonld",
+    "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-rdf-join-inner-multi-bind-source/^5.0.0/components/context.jsonld",
+    "https://linkedsoftwaredependencies.org/bundles/npm/@comunica/actor-rdf-join-optional-bind-source/^5.0.0/components/context.jsonld"
+  ],
+  "import": [
+    "https://linkedsoftwaredependencies.org/bundles/npm/@swr/app/^0.0.0/comunica/config.json",
+    "https://linkedsoftwaredependencies.org/bundles/npm/@swr/app/^0.0.0/comunica/rdf-parse-jsonld.json"
+  ],
+  "@graph": [
+    {
+      "@id": "urn:swr:orcid:batch-ask",
+      "@type": "Override",
+      "overrideInstance": {
+        "@id": "urn:comunica:default:optimize-query-operation/actors#prune-empty-source-operations"
+      },
+      "overrideParameters": {
+        "@type": "ActorOptimizeQueryOperationPruneEmptySourceOperations",
+        "useAskIfSupported": true,
+        "batchAskQueries": true,
+        "askTimeout": 10000
+      }
+    },
+    {
+      "@id": "urn:swr:orcid:block-size",
+      "@type": "Override",
+      "overrideInstance": {
+        "@id": "urn:comunica:default:rdf-join/actors#inner-multi-bind-source"
+      },
+      "overrideParameters": {
+        "@type": "ActorRdfJoinMultiBindSource",
+        "blockSize": 200
+      }
+    },
+    {
+      "@id": "urn:swr:orcid:optional-block-size",
+      "@type": "Override",
+      "overrideInstance": {
+        "@id": "urn:comunica:default:rdf-join/actors#optional-bind-source"
+      },
+      "overrideParameters": {
+        "@type": "ActorRdfJoinOptionalBindSource",
+        "blockSize": 200
+      }
+    }
+  ]
+}

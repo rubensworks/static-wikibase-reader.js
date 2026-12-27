@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "comunica": "comunica-compile-config comunica/config.json urn:comunica:default:init/actors#query > src/comunica-engine.cjs"
+    "comunica": "comunica-compile-config comunica/config.json urn:comunica:default:init/actors#query > src/comunica-engine.cjs",
+    "comunica:orcid": "comunica-compile-config comunica/orcid/config.json urn:comunica:default:init/actors#query > src/orcid-engine.cjs"
   },
   "dependencies": {
     "@comunica/actor-init-query": "5.6.1",
@@ -15,7 +16,8 @@
     "hdt-js": "git+https://github.com/rubensworks/hdt.js.git#861a3f08e24437fc2d3418b139e453ef69a82bd4",
     "n3": "2.13.12",
     "preact": "11.3.0",
-    "rdf-stores": "2.11.0"
+    "rdf-stores": "2.11.0",
+    "@comunica/actor-rdf-parse-jsonld": "5.6.1"
   },
   "devDependencies": {
     "typescript": "6.0.3",

@@ -1,0 +1,11 @@
+PREFIX schema: <http://schema.org/>
+SELECT ?work ?title ?doi WHERE {
+  ?work schema:creator <https://orcid.org/{{orcid}}> .
+  OPTIONAL { ?work schema:name ?title }
+  OPTIONAL {
+    ?work schema:identifier ?id .
+    ?id schema:propertyID "doi" ;
+      schema:value ?value .
+    BIND(UCASE(STR(?value)) AS ?doi)
+  }
+}

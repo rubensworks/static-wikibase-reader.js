@@ -1,0 +1,14 @@
+PREFIX schema: <http://schema.org/>
+PREFIX wdt: <http://www.wikidata.org/prop/direct/>
+SELECT ?doi ?article ?author WHERE {
+  ?work schema:creator <https://orcid.org/{{orcid}}> ;
+    schema:identifier ?id .
+  ?id schema:propertyID "doi" ;
+    schema:value ?value .
+  BIND(UCASE(STR(?value)) AS ?doi)
+  ?article wdt:P356 ?doi .
+  OPTIONAL {
+    ?article wdt:P50 ?author .
+    ?author wdt:P496 "{{orcid}}" .
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "@context": "http://schema.org",
+  "@type": "Person",
+  "@id": "https://orcid.org/0000-0002-1825-0097",
+  "givenName": "Josiah",
+  "familyName": "Carberry",
+  "@reverse": {
+    "creator": [
+      {
+        "@type": "CreativeWork",
+        "@id": "https://doi.org/10.1000/linked",
+        "name": "An article with its author linked",
+        "identifier": { "@type": "PropertyValue", "propertyID": "doi", "value": "10.1000/linked" }
+      },
+      {
+        "@type": "CreativeWork",
+        "@id": "https://doi.org/10.1000/unlinked",
+        "name": "An article without its author linked",
+        "identifier": { "@type": "PropertyValue", "propertyID": "doi", "value": "10.1000/unlinked" }
+      },
+      {
+        "@type": "CreativeWork",
+        "@id": "https://doi.org/10.1000/book",
+        "name": "A book in the main graph",
+        "identifier": { "@type": "PropertyValue", "propertyID": "doi", "value": "10.1000/BOOK" }
+      },
+      {
+        "@type": "CreativeWork",
+        "@id": "https://doi.org/10.1000/missing",
+        "name": "An article that is not on Wikidata",
+        "identifier": { "@type": "PropertyValue", "propertyID": "doi", "value": "10.1000/missing" }
+      },
+      {
+        "@type": "CreativeWork",
+        "@id": "https://doi.org/10.1000/v1",
+        "name": "A work with two DOIs",
+        "identifier": [
+          { "@type": "PropertyValue", "propertyID": "doi", "value": "10.1000/v1" },
+          { "@type": "PropertyValue", "propertyID": "doi", "value": "10.1000/v2" }
+        ]
+      },
+      {
+        "@type": "CreativeWork",
+        "@id": "https://orcid.org/0000-0002-1825-0097/work/6",
+        "name": "A work without a DOI",
+        "identifier": { "@type": "PropertyValue", "propertyID": "isbn", "value": "978-0-00-000000-2" }
+      }
+    ]
+  }
+}

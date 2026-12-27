@@ -1,0 +1,5 @@
+PREFIX schema: <http://schema.org/>
+SELECT ?given ?family WHERE {
+  OPTIONAL { <https://orcid.org/{{orcid}}> schema:givenName ?given }
+  OPTIONAL { <https://orcid.org/{{orcid}}> schema:familyName ?family }
+}

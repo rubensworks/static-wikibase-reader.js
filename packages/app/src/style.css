@@ -309,3 +309,49 @@ button {
 .ask-result {
   font-size: 1.2rem;
 }
+
+.orcid-form {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  margin: 1rem 0;
+}
+
+.orcid-form input {
+  font: 1rem ui-monospace, "SFMono-Regular", Menlo, monospace;
+  padding: 0.3rem 0.5rem;
+  width: 13rem;
+}
+
+.orcid-works td:first-child {
+  width: 50%;
+}
+
+.orcid-status {
+  display: inline-block;
+  font-size: 0.8rem;
+  padding: 0 0.4rem;
+  border-radius: 0.2rem;
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+
+.orcid-linked {
+  background: #d5fdf4;
+  border-color: #14866d;
+}
+
+.orcid-unlinked {
+  background: #fef6e7;
+  border-color: #fc3;
+}
+
+.orcid-missing {
+  background: #fee7e6;
+  border-color: #d73333;
+}
+
+.orcid-requests {
+  width: auto;
+  margin-top: 1rem;
+}

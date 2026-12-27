@@ -16,7 +16,8 @@ interface Manifest {
   source: string;
 }
 
-type Route = { page: 'home' } | { page: 'entity'; id: string } | { page: 'list'; id: string } | { page: 'query'; params: QueryParams };
+type Route = { page: 'home' } | { page: 'entity'; id: string } | { page: 'list'; id: string } | { page: 'query'; params: QueryParams } |
+  { page: 'orcid'; id?: string };
 
 function parseRoute(hash: string): Route {
   const entity = /^#\/entity\/([PQL]\d+)$/u.exec(hash);
@@ -26,6 +27,10 @@ function parseRoute(hash: string): Route {
   const list = /^#\/list\/([\w-]+)$/u.exec(hash);
   if (list) {
     return { page: 'list', id: list[1] };
+  }
+  const orcid = /^#\/orcid(?:\/([^/?#]+))?$/u.exec(hash);
+  if (orcid) {
+    return { page: 'orcid', id: orcid[1] && decodeURIComponent(orcid[1]) };
   }
   const query = /^#\/query(?:\?(.*))?$/u.exec(hash);
   if (query) {
@@ -55,6 +60,16 @@ function LazyQueryPage(props: { params: QueryParams }) {
   return Page ? <Page params={props.params} /> : <main class="query" data-state="loading"><h1>Query the snapshot</h1><p class="muted">Loading…</p></main>;
 }
 
+type OrcidPageType = typeof import('./OrcidPage.tsx').OrcidPage;
+
+function LazyOrcidPage(props: { id?: string }) {
+  const [ Page, setPage ] = useState<OrcidPageType | undefined>();
+  useEffect(() => {
+    import('./OrcidPage.tsx').then(m => setPage(() => m.OrcidPage), () => undefined);
+  }, []);
+  return Page ? <Page id={props.id} /> : <main class="orcid" data-state="loading"><h1>Your publications on Wikidata, checked live</h1><p class="muted">Loading…</p></main>;
+}
+
 function RequestSummary() {
   const [ , setTick ] = useState(0);
   useEffect(() => onLog(() => setTick(t => t + 1)), []);
@@ -77,6 +92,7 @@ function Home(props: { manifest?: Manifest }) {
       <h2>Start here</h2>
       <ul>
         <li><a href="#/query">Query the snapshot</a> with SPARQL, alone or together with Wikidata</li>
+        <li><a href="#/orcid">Your publications on Wikidata</a>, an ORCID record checked live against both Wikidata graphs</li>
         <li><a href="#/entity/Q10">Wikibase site (Q10)</a>, the class of all listed Wikibases</li>
         <li><a href="#/entity/Q1">Wikidata (Q1)</a>, the largest item, with a "From Wikidata" panel</li>
         <li><a href="#/entity/P36">Wikidata entity identifier (P36)</a>, the property that links to Wikidata</li>
@@ -107,6 +123,7 @@ export function App() {
         <a class="brand" href="#/">{config.name} <span class="muted">static reader</span></a>
         <SearchBox navigate={navigate} />
         <a class="query-link" href="#/query">Query</a>
+        <a class="orcid-link" href="#/orcid">Publications</a>
         <a class="backend" href={`?backend=${otherBackend}${location.hash}`} title="Switch the source of entity pages">
           backend {backend.toUpperCase()} <span class="muted">(switch to {otherBackend.toUpperCase()})</span>
         </a>
@@ -114,6 +131,7 @@ export function App() {
       {route.page === 'entity' ? <EntityPage key={`${route.id} ${backend}`} id={route.id} backend={backend} lang={lang} snapshotDate={snapshotDate} /> : null}
       {route.page === 'list' ? <ListPage id={route.id} /> : null}
       {route.page === 'query' ? <LazyQueryPage params={route.params} /> : null}
+      {route.page === 'orcid' ? <LazyOrcidPage key={route.id} id={route.id} /> : null}
       {route.page === 'home' ? <Home manifest={manifest} /> : null}
       <footer class="site-footer">
         <p>Data: <a href={config.siteUrl}>{config.name}</a>, snapshot of {snapshotDate?.slice(0, 10) ?? '…'}, <a href={config.license}>CC0 1.0</a>. Read-only; edit on the live wiki.</p>

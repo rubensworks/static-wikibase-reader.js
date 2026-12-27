@@ -571,8 +571,10 @@ for instance from a VoID `void:uriSpace`, would let Comunica skip such requests.
 sources: the ORCID record in JSON-LD (`https://pub.orcid.org/v3.0/<iD>`), and the two query services of the split
 Wikidata graph, `query-next.wikidata.org` (main) and `query-scholarly-next.wikidata.org` (scholarly). For every DOI
 of the record it finds the items with that DOI (P356), and whether they have the person as author (P50, through
-the author's ORCID iD, P496). Two smaller queries over the record alone read the name and the list of works.
-Nothing is cached between checks.
+the author's ORCID iD, P496). A second query, over the two endpoints only, goes the other way: it finds the
+person's item by P496, its works by P50, and their DOIs (P356) and titles (P1476), and the page lists those that the
+record has neither by DOI nor by title. Two smaller queries over the record alone read the name and the list of
+works. DOIs are shown as the record writes them, and compared in upper case. Nothing is cached between checks.
 
 The page loads its own engine (`packages/app/comunica/orcid/config.json`): the app's configuration plus the
 JSON-LD parser, batched source-selection ASKs with a 10 s timeout, and blocks of 200 bindings instead of 25 for both
@@ -581,21 +583,27 @@ guard against unbound queries now also accepts a pattern whose object is a liter
 `?article wdt:P356 ?doi` with `VALUES ?doi`, and the batched ASK form. The 60-request limit per query covers all
 Wikidata hosts.
 
-**Measured.** On 2026-12-27 at 16:14 UTC, the app was served from localhost to Chromium 159 in this container
+**Measured.** On 2026-12-27 at 16:56 UTC, the app was served from localhost to Chromium 159 in this container
 (4 vCPU, 17 GB, outbound through the egress proxy, unthrottled), and it checked the record 0000-0001-9488-1870
-twice, in fresh contexts. The test browser refused Wikidata requests past 20 per page load, and all of them after a
-403 or 429. Neither limit was reached. All 30 requests were answered with HTTP 200, and both runs gave the same
+twice, in fresh contexts. The test browser refused Wikidata requests past 30 per page load, and all of them after a
+403 or 429. Neither limit was reached. All 48 requests were answered with HTTP 200, and both runs gave the same
 result: 323 works, 317 with a DOI (394 distinct DOIs), 121 on Wikidata, 119 of them with the author linked, 2
-without, and 196 not on Wikidata.
+without, and 196 not on Wikidata. In the other direction, Wikidata lists 195 works with the author (33 in the main
+graph and 162 in the scholarly graph, counted separately), of which 56 are not in the record.
 
 | Run | Works listed | Done | Wikidata requests | Other requests |
 |---|---|---|---|---|
-| 1 | 1.64 s | 3.47 s | 12 | 3 |
-| 2 | 1.45 s | 2.77 s | 12 | 3 |
+| 1 | 1.37 s | 3.17 s | 21 | 3 |
+| 2 | 1.41 s | 2.22 s | 21 | 3 |
 
-Times are from navigation. The 12 Wikidata requests were 2 batched ASKs (one per endpoint), 4 lookups of
-P356 with 200 and 194 DOIs, 2 of P50 for the items found, and 4 of P496 for their authors, to the main graph. Each
-took 92 to 432 ms. The other 3 requests are the ORCID record (129 KB, 16 KB as sent compressed) and
+Times are from navigation. The federated query took 12 Wikidata requests: 2 batched ASKs (one per endpoint), 4
+lookups of P356 with 200 and 194 DOIs, 2 of P50 for the items found, and 4 of P496 for their authors, to the main
+graph. The second query took 9: 2 batched ASKs, 1 lookup of P496 in the main graph, and 2 each of P50, P356 and
+P1476, all with `VALUES`. It runs alongside the queries over the record, so it adds little time. Each request took
+63 to 405 ms. The first version of the page, with the federated query only, took the same 12 requests and 2.8 to
+3.5 s (2026-12-27 16:14 UTC; its raw data is in commit 0d2b928). The second query looks up DOIs and titles in
+blocks of 200 works per graph, so for n works it takes about 5 + 4 × ⌈n / 200⌉ requests, by that count: the page's
+limit of 60 Wikidata requests per check would be reached at about 2,000 works. The other 3 requests are the ORCID record (129 KB, 16 KB as sent compressed) and
 schema.org's JSON-LD context (206 KB), found through a `Link` header of its 8 KB home page. The context is the largest download of a check; bundling it with the page would
 save it. Raw data: [`orcid-check.csv`](../packages/eval/results/orcid-check.csv) and
 [`orcid-check-requests.csv`](../packages/eval/results/orcid-check-requests.csv), with every query.
@@ -603,7 +611,10 @@ save it. Raw data: [`orcid-check.csv`](../packages/eval/results/orcid-check.csv)
 The result was checked independently with 6 more requests: all 394 DOIs, in upper case, lower case and as in the
 record, on the v1 (`query.wikidata.org`, `query-scholarly.wikidata.org`) and v2 endpoints, and P50 for the items
 found. Both give the same 128 DOI matches (11 in the main graph, 117 in the scholarly graph) for 126 items, none in
-lower case, so the same 121, 119 and 2 works.
+lower case, so the same 121, 119 and 2 works. The other direction was checked with 2 more requests and the record's
+list of works from ORCID's API: of the 195 items, 124 have a DOI of the record, 15 more have a title of the record,
+and 56 have neither, as on the page. The 15 title matches are the same works under another DOI (a preprint, a
+figshare version, an arXiv identifier) or with other capitalisation.
 
 **The query shape depends on the Comunica version.** The natural query keeps the DOIs without an item through an
 `OPTIONAL` around the P356 pattern, with the author check nested inside it. Comunica 5.6.1 answers that correctly

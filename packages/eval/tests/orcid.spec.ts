@@ -78,7 +78,8 @@ test('checks the works of an ORCID record against both Wikidata graphs', async({
 
   await expect(page.locator('main.orcid h2').first()).toContainText('Josiah Carberry');
   await expect(page.locator('.orcid-summary')).toHaveText(
-    '6 works in the ORCID record, 5 with a DOI. On Wikidata: 4, of which 2 with you as author (P50) (Q900) and 2 without. Not on Wikidata: 1.',
+    '6 works in the ORCID record, 5 with a DOI. On Wikidata: 4, of which 2 with you as author (P50) (Q900) and 2 without. ' +
+    'Not on Wikidata: 1. Wikidata lists 5 works with you as author, of which 2 are not in the ORCID record.',
   );
   expect(await status(page, 'with its author linked')).toBe('linked');
   expect(await status(page, 'in the main graph')).toBe('linked');
@@ -87,16 +88,24 @@ test('checks the works of an ORCID record against both Wikidata graphs', async({
   expect(await status(page, 'not on Wikidata')).toBe('missing');
   expect(await status(page, 'without a DOI')).toBe('no-doi');
   await expect(page.locator('.orcid-works tr', { hasText: 'two DOIs' }).locator('a[href$="/wiki/Q1004"]')).toHaveCount(1);
+  // DOIs as the record writes them, although they are compared in upper case
+  await expect(page.locator('.orcid-works tr', { hasText: 'with its author linked' }).locator('td').nth(1)).toHaveText('10.1000/linked');
+
+  // Works with Q900 as author that the record has neither by DOI (Q1001, Q1003) nor by title (Q1006)
+  expect(await page.locator('.orcid-authored tbody tr').evaluateAll(rows => rows.map(row => row.getAttribute('data-item')).sort()))
+    .toEqual([ 'Q1005', 'Q1007' ]);
+  await expect(page.locator('.orcid-authored tr[data-item="Q1005"]')).toContainText('An article only on Wikidata10.1000/ONLYWD');
 
   await page.locator('.orcid-filter select').selectOption('missing');
   await expect(page.locator('.orcid-works tbody tr')).toHaveCount(1);
 
-  // One download of the record for the three queries, and a few requests per graph, none of them unbound
+  // One download of the record for the three queries over it, and a few requests per graph, none of them unbound
   expect(orcid).toHaveLength(1);
   expect(sent.filter(s => unboundedQuery(s.query))).toEqual([]);
-  expect(sent.length).toBeLessThanOrEqual(10);
+  expect(sent.length).toBeLessThanOrEqual(20);
   for (const graph of Object.keys(endpoints)) {
     expect(sent.filter(s => s.graph === graph && /P356/u.test(s.query) && /VALUES/u.test(s.query)).length).toBeGreaterThan(0);
+    expect(sent.filter(s => s.graph === graph && /P50>/u.test(s.query) && /VALUES \?author/u.test(s.query)).length).toBe(1);
   }
   await expect(page.locator('.orcid-requests tr[data-host="pub.orcid.org"] td').nth(1)).toHaveText('1');
 });
@@ -118,4 +127,6 @@ test('still lists the works when Wikidata cannot be reached', async({ page }) =>
   await expect(page.locator('.orcid-works tbody tr')).toHaveCount(6);
   await expect(page.locator('.orcid-works tr[data-status="missing"]')).toHaveCount(0);
   await expect(page.locator('.orcid-works tr[data-status="unknown"]')).toHaveCount(5);
+  await expect(page.locator('.orcid-summary')).not.toContainText('Wikidata lists');
+  await expect(page.locator('.orcid-authored')).toHaveCount(0);
 });

@@ -1,0 +1,7 @@
+PREFIX wdt: <http://www.wikidata.org/prop/direct/>
+SELECT ?author ?article ?title ?doi WHERE {
+  ?author wdt:P496 "{{orcid}}" .
+  ?article wdt:P50 ?author .
+  OPTIONAL { ?article wdt:P356 ?doi }
+  OPTIONAL { ?article wdt:P1476 ?title }
+}

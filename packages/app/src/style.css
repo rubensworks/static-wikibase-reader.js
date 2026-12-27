@@ -323,7 +323,8 @@ button {
   width: 13rem;
 }
 
-.orcid-works td:first-child {
+.orcid-works td:first-child,
+.orcid-authored td:first-child {
   width: 50%;
 }
 

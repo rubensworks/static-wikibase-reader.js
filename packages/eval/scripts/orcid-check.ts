@@ -14,7 +14,7 @@ const { positionals, values: opts } = parseArgs({
 });
 const orcid = positionals[0] ?? '0000-0001-9488-1870';
 /** The most requests to Wikidata per page load; more are refused, and a 403 or 429 refuses all later ones. */
-const CAP = 20;
+const CAP = 30;
 const WIKIDATA = /^https:\/\/query(-scholarly)?-next\.wikidata\.org\//u;
 const base = `http://localhost:${opts.port}/`;
 
@@ -84,6 +84,7 @@ try {
       works: await page.locator('.orcid-summary').getAttribute('data-works'),
       linked: await count('linked'), unlinked: await count('unlinked'), missing: await count('missing'),
       no_doi: await count('no-doi'), unknown: await count('unknown'),
+      not_in_record: await page.locator('.orcid-authored tbody tr').count(),
       works_ms: worksMs, done_ms: doneMs,
       wikidata_requests: requests.filter(r => r.run === run && WIKIDATA.test(`https://${r.host}/`)).length,
       notices: (await page.locator('main.orcid .notice').allTextContents()).join(' | '),
@@ -94,9 +95,13 @@ try {
     if (opts.shots) {
       mkdirSync(opts.shots, { recursive: true });
       await page.screenshot({ path: resolve(opts.shots, `orcid-run${run}-top.png`) });
-      await page.locator('.orcid-filter select').selectOption('unlinked');
-      await page.screenshot({ path: resolve(opts.shots, `orcid-run${run}-unlinked.png`) });
-      await page.locator('.orcid-filter select').selectOption('all');
+      if (row.unlinked > 0) {
+        await page.locator('.orcid-filter select').selectOption('unlinked');
+        await page.screenshot({ path: resolve(opts.shots, `orcid-run${run}-unlinked.png`) });
+        await page.locator('.orcid-filter select').selectOption('all');
+      }
+      await page.locator('main.orcid h3').scrollIntoViewIfNeeded();
+      await page.screenshot({ path: resolve(opts.shots, `orcid-run${run}-not-in-record.png`) });
       await page.locator('.orcid-requests').scrollIntoViewIfNeeded();
       await page.screenshot({ path: resolve(opts.shots, `orcid-run${run}-requests.png`) });
     }

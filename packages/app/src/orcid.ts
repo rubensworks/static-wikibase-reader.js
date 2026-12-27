@@ -25,6 +25,7 @@ export const recordUrl = (id: string): string => `https://pub.orcid.org/v3.0/${i
 export const graphEndpoints = config.wikidata.graphEndpoints;
 
 export const federatedQuery = (id: string): string => queryText('orcid-wikidata', { orcid: id });
+export const authoredQuery = (id: string): string => queryText('orcid-authored', { orcid: id });
 
 let engine: Promise<QueryEngine> | undefined;
 
@@ -54,8 +55,24 @@ function checkFetch(): typeof fetch {
   });
 }
 
+export interface Doi {
+  /** In upper case, as Wikidata writes DOIs. */
+  id: string;
+  /** As the ORCID record writes it. */
+  value: string;
+}
+
 export interface Work {
   key: string;
+  title?: string;
+  dois: Doi[];
+}
+
+/** A work on Wikidata with the person as author (P50). */
+export interface Authored {
+  item: string;
+  /** The Wikidata item of the person. */
+  author: string;
   title?: string;
   dois: string[];
 }
@@ -69,6 +86,7 @@ export interface Check {
   person: Promise<Person>;
   works: Promise<Work[]>;
   wikidata: Promise<void>;
+  authored: Promise<Authored[]>;
   stop: () => void;
 }
 
@@ -95,7 +113,24 @@ export function check(id: string, onItem: (doi: string, item: string, author?: s
     });
   };
 
-  // One after the other: Comunica 5.6.1 returns incomplete results for concurrent queries over the same document.
+  // The record queries run one after the other: Comunica 5.6.1 returns incomplete results for concurrent queries
+  // over the same document. The authored query shares no source with them, so it runs alongside.
+  const endpoints = Object.values(graphEndpoints).map(value => ({ type: 'sparql', value }));
+  const authored = (async() => {
+    const byItem = new Map<string, Authored>();
+    await rows('orcid-authored', endpoints, row => {
+      const item = row.article.value;
+      const found = byItem.get(item) ?? { item, author: row.author.value, dois: [] };
+      if (row.title && (!found.title || (row.title as RDF.Literal).language === 'en')) {
+        found.title = row.title.value;
+      }
+      if (row.doi && !found.dois.includes(row.doi.value)) {
+        found.dois.push(row.doi.value);
+      }
+      byItem.set(item, found);
+    });
+    return [ ...byItem.values() ];
+  })();
   const person = (async() => {
     const found: Person = {};
     await rows('orcid-person', [ record ], row => {
@@ -109,20 +144,21 @@ export function check(id: string, onItem: (doi: string, item: string, author?: s
     await rows('orcid-works', [ record ], row => {
       const key = row.work.value;
       const work = byKey.get(key) ?? { key, title: row.title?.value, dois: [] };
-      if (row.doi && !work.dois.includes(row.doi.value)) {
-        work.dois.push(row.doi.value);
+      if (row.doi && !work.dois.some(doi => doi.id === row.doi.value)) {
+        work.dois.push({ id: row.doi.value, value: row.value.value });
       }
       byKey.set(key, work);
     });
     return [ ...byKey.values() ];
   });
-  const sources = [ record, ...Object.values(graphEndpoints).map(value => ({ type: 'sparql', value })) ];
-  const wikidata = works.then(() => rows('orcid-wikidata', sources, row =>
-    onItem(row.doi.value, row.article.value, row.author?.value)));
+  // This query reads the record and both endpoints, so it waits for the others.
+  const wikidata = Promise.allSettled([ works, authored ]).then(() => works).then(() =>
+    rows('orcid-wikidata', [ record, ...endpoints ], row => onItem(row.doi.value, row.article.value, row.author?.value)));
   return {
     person,
     works,
     wikidata,
+    authored,
     stop: () => controller.abort(),
   };
 }

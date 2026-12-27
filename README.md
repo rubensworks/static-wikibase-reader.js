@@ -36,8 +36,9 @@ No license has been chosen yet for the code in this repository.
   `?snapshot=ranges` reads it with range requests instead, which answers sooner on slow links. Requests to Wikidata go through the same guard against unbound queries, plus a limit of 60 per query.
 - **Your publications on Wikidata** (`#/orcid/<iD>`): one SPARQL query over a public ORCID record (JSON-LD) and
   the two Wikidata query services of the split graph, main and scholarly, that shows which works have an item and
-  which items have the person as author (P50). For a record with 394 DOIs it took 12 requests to Wikidata and
-  2.8 to 3.5 s (two runs, 2026-12-27).
+  which items have the person as author (P50), and a second query that lists the works Wikidata has with the person
+  as author but the record lacks. For a record with 394 DOIs, whose author has 195 works on Wikidata, a check took
+  21 requests to Wikidata and 2.2 to 3.2 s (two runs, 2026-12-27).
 - **Search** by label, alias or ID, from a static [Pagefind](https://pagefind.app/) index.
 - **Federation with Wikidata** without any `SERVICE` clause. Comunica gets two sources, the snapshot and the
   Wikidata endpoint, and decides itself which patterns go where:

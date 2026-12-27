@@ -1,5 +1,5 @@
 PREFIX schema: <http://schema.org/>
-SELECT ?work ?title ?doi WHERE {
+SELECT ?work ?title ?value ?doi WHERE {
   ?work schema:creator <https://orcid.org/{{orcid}}> .
   OPTIONAL { ?work schema:name ?title }
   OPTIONAL {

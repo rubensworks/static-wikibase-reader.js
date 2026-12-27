@@ -605,3 +605,11 @@
 <http://www.wikidata.org/entity/Q5299> <http://www.wikidata.org/prop/direct/P50> <http://www.wikidata.org/entity/Q901> .
 <http://www.wikidata.org/entity/Q5300> <http://www.wikidata.org/prop/direct/P356> "10.1000/OTHER300" .
 <http://www.wikidata.org/entity/Q5300> <http://www.wikidata.org/prop/direct/P50> <http://www.wikidata.org/entity/Q901> .
+<http://www.wikidata.org/entity/Q1001> <http://www.wikidata.org/prop/direct/P1476> "An article with its author linked"@en .
+<http://www.wikidata.org/entity/Q1005> <http://www.wikidata.org/prop/direct/P356> "10.1000/ONLYWD" .
+<http://www.wikidata.org/entity/Q1005> <http://www.wikidata.org/prop/direct/P50> <http://www.wikidata.org/entity/Q900> .
+<http://www.wikidata.org/entity/Q1005> <http://www.wikidata.org/prop/direct/P1476> "An article only on Wikidata"@en .
+<http://www.wikidata.org/entity/Q1006> <http://www.wikidata.org/prop/direct/P50> <http://www.wikidata.org/entity/Q900> .
+<http://www.wikidata.org/entity/Q1006> <http://www.wikidata.org/prop/direct/P1476> "A Work Without a DOI."@en .
+<http://www.wikidata.org/entity/Q1007> <http://www.wikidata.org/prop/direct/P50> <http://www.wikidata.org/entity/Q900> .
+<http://www.wikidata.org/entity/Q1007> <http://www.wikidata.org/prop/direct/P1476> "A poster only on Wikidata"@en .

@@ -74,8 +74,8 @@ wiki was reached over the internet through the same proxy, unthrottled and with 
   incident and its cause.
 - **The query page** (2026-12-27, GitHub Pages, unthrottled) answers its first query after 326 ms with the
   snapshot in memory, then runs nine example queries in 4.0 s without any request. On 4G the in-memory snapshot
-  delays the first answer to 26 s; range requests bring that to 9 s. Its federated examples are not verified
-  yet: Wikidata rate limited the test container.
+  delays the first answer to 26 s; range requests bring that to 9 s. Its two federated examples, run once each
+  against Wikidata, took 9.6 s (23 Wikidata requests) and 1.2 s (4), with results consistent with the snapshot.
 
 ## Repository layout
 

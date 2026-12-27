@@ -27,8 +27,8 @@ on measured values or as taken from documentation.
 
 Since then, two steps toward using Comunica where it adds the most (see "After the PoC" below): entity pages no
 longer load Comunica (backend A cold on GitHub Pages: 258 ms instead of 419 ms), and a query page runs SPARQL
-over the whole snapshot, alone or with Wikidata. Its two federated examples are not verified, because Wikidata
-rate limited this container.
+over the whole snapshot, alone or with Wikidata. Its two federated examples were checked against Wikidata later
+that day: both returned results consistent with the snapshot, with every Wikidata request answered.
 
 ## Setup
 
@@ -531,7 +531,39 @@ and the guard refused the resulting unbound `SELECT`, so nothing unbound was sen
 Wikidata, including the GitHub Pages measurement above, whose own Wikidata requests had all succeeded. One mistake
 afterwards: I ran the whole test suite, whose federation and list tests query Wikidata. I did not count those
 requests; by the counts measured for the same pages the day before (7 per panel, 8 and 15 per list) it was about
-50. They all passed. The two federated examples on the query page are not verified against Wikidata.
+50. They all passed. With the user's approval, the federated examples were checked later the same day (below).
+
+### The federated examples, checked against Wikidata
+
+On 2026-12-27 between 12:20 and 12:23 UTC, on GitHub Pages, unthrottled, each federated example ran once, followed
+by the "From Wikidata" panel of Q28 and the two list pages. The test browser sent Wikidata requests one at a time,
+300 ms apart, with the evaluation user agent, and would have stopped all of them at the first 403 or 429. None
+came: all 56 requests were answered with HTTP 200. The 41 requests of the first pass are in
+[`federated-check.csv`](../packages/eval/results/federated-check.csv), with their queries; the app's guard finds no
+unbound query among them. The other 15 come from loading the second list again in a fresh page, because the first
+screenshot caught it still loading; their queries were not logged. Each time below is a single run, not a
+distribution. The first four rows ran in one page, so the snapshot was already in memory for the second example.
+
+| Page | Result | Time | Wikidata requests |
+|---|---|---|---|
+| Example: what Wikidata says linked items are | 287 rows for 131 items | 9.61 s | 23 (4 ASK) |
+| Example: inception dates here and on Wikidata | 11 rows | 1.22 s | 4 (2 ASK) |
+| Q28, "From Wikidata" panel | ready | | 7 |
+| List: hosts by country | 4 rows | 2.8 s | 6 |
+| List: linked items by inception (fresh page) | 23 rows | 7.0 s | 15 |
+
+Both examples agree with the snapshot: in every row of the first, the counterpart is the item's Wikidata ID (P36),
+and in every row of the second, the local date is the item's inception (P5). 14 items have both P36 and P5, and 11
+of their counterparts have an inception on Wikidata. Three fall in different years: EU Knowledge Graph (Q28, 2019
+here, 2020 on Wikidata), Lingua Libre (Q34, 2018 and 2015) and WikiFur Data (Q48, 2020 and 2005). They may date
+different things, such as the Wikibase and the project, so they are not necessarily errors.
+
+One inefficiency: 7 of the 27 requests of the two examples (6 and 1) asked Wikidata for the English labels of
+wikibase.world items. Source selection sends one `ASK` per pattern with its variables unbound, and Wikidata has
+triples for `?item rdfs:label ?itemLabel`, so it keeps Wikidata for that pattern; the bind join then sends it
+wikibase.world IRIs. The Wikidata Query Service does not hold triples about those IRIs, so these answers are
+almost certainly empty (the response bodies were not recorded). Knowing which subject namespaces a source covers,
+for instance from a VoID `void:uriSpace`, would let Comunica skip such requests. That is not implemented.
 
 ## Findings for the libraries
 

@@ -28,7 +28,12 @@ No license has been chosen yet for the code in this repository.
 ## What it does
 
 - **Entity pages** with labels, descriptions, aliases, statements with ranks, qualifiers and references,
-  from static files only. Pages keep rendering when Wikidata is unreachable, with a notice.
+  from static files only. Pages keep rendering when Wikidata is unreachable, with a notice. They read the data
+  with direct lookups and load Comunica only for the "From Wikidata" panel and "what links here".
+- **A query page** (`#/query`): SPARQL over the whole snapshot in the browser, optionally together with Wikidata,
+  with example queries, the query in the link, and downloads as CSV, TSV, SPARQL JSON, Turtle or N-Triples.
+  The snapshot is downloaded once (8.5 MB, 4.7 MB as GitHub Pages compresses it) and kept in memory;
+  `?snapshot=ranges` reads it with range requests instead, which answers sooner on slow links. Requests to Wikidata go through the same guard against unbound queries, plus a limit of 60 per query.
 - **Search** by label, alias or ID, from a static [Pagefind](https://pagefind.app/) index.
 - **Federation with Wikidata** without any `SERVICE` clause. Comunica gets two sources, the snapshot and the
   Wikidata endpoint, and decides itself which patterns go where:
@@ -48,14 +53,15 @@ No license has been chosen yet for the code in this repository.
 See [`docs/results.md`](docs/results.md) for every number, the hardware, network and date they were taken on,
 and the negative results. [`docs/feasibility.md`](docs/feasibility.md) records the M0 checks and decisions.
 
-Measured on 2026-12-26 from a cloud container (4 vCPU, headless Chromium). The site was served from GitHub Pages
-and the live wiki was reached over the internet through the same proxy, unthrottled and with an emulated 4G link.
-p50 values:
+Measured from a cloud container (4 vCPU, headless Chromium). The site was served from GitHub Pages and the live
+wiki was reached over the internet through the same proxy, unthrottled and with an emulated 4G link
+(1.6 Mbit/s, 150 ms). p50 values. Backend A on both networks and backend B unthrottled were measured again on
+2026-12-27, after entity pages stopped loading Comunica; the rest is from 2026-12-26:
 
 | | Backend A | Backend B | Live wiki |
 | --- | --- | --- | --- |
-| Entity page, cold, unthrottled | 419 ms, 434 KB | 4.3 s, 2.1 MB | 490 ms to DOMContentLoaded, 643 KB |
-| Entity page, cold, 4G | 3.0 s | 22.5 s | not measured (rate limited) |
+| Entity page, cold, unthrottled | 258 ms, 140 KB (419 ms, 434 KB before) | 4.1 s, 1.8 MB | 490 ms to DOMContentLoaded, 643 KB |
+| Entity page, cold, 4G | 1.3 s (3.0 s before) | 22.5 s | not measured (rate limited) |
 
 - **Serverless reading** holds for backend A. Backend B is about nine times slower than the live wiki even without
   throttling, mostly because of dependent round trips in hdt-js and a browser cache that its concurrent range
@@ -66,6 +72,10 @@ p50 values:
   the snapshot. But whether a Wikidata pattern is sent bound depends on how the query is written: an early version
   with `VALUES` sent unbound scans to the Wikidata Query Service; [`docs/results.md`](docs/results.md) describes that
   incident and its cause.
+- **The query page** (2026-12-27, GitHub Pages, unthrottled) answers its first query after 326 ms with the
+  snapshot in memory, then runs nine example queries in 4.0 s without any request. On 4G the in-memory snapshot
+  delays the first answer to 26 s; range requests bring that to 9 s. Its federated examples are not verified
+  yet: Wikidata rate limited the test container.
 
 ## Repository layout
 

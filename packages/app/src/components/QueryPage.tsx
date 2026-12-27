@@ -142,8 +142,8 @@ export function QueryPage(props: { params: QueryParams }) {
       <p>SPARQL over the whole snapshot of {config.name}, executed in your browser by <a href="https://comunica.dev/">Comunica</a>, with no query service involved.
         With Wikidata included, Comunica decides which patterns go to the Wikidata Query Service and joins its answers with the snapshot, without a <code>SERVICE</code> clause.</p>
       {snapshotMode() === 'ranges' ?
-        <p class="muted">The snapshot is read with HTTP range requests, only the parts a query needs. <a href={withSnapshot(undefined)}>Download it once instead</a> (8.5 MB), after which queries need no requests.</p> :
-        <p class="muted">The first query downloads the snapshot once (8.5 MB), after which queries need no requests. On a slow connection, <a href={withSnapshot('ranges')}>read it with range requests</a> instead.</p>}
+        <p class="muted">The snapshot is read with HTTP range requests, only the parts a query needs. <a href={withSnapshot(undefined)}>Download it once instead</a> (8.5 MB, about 4.7 MB compressed), after which queries need no requests.</p> :
+        <p class="muted">The first query downloads the snapshot once (8.5 MB, about 4.7 MB compressed), after which queries need no requests. On a slow connection, <a href={withSnapshot('ranges')}>read it with range requests</a> instead.</p>}
       <div class="query-controls">
         <label>Example{' '}
           <select onChange={e => {

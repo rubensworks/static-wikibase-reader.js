@@ -1,6 +1,7 @@
 # Results
 
-All numbers below were measured on 2026-12-26 with the scripts in `packages/eval/scripts`.
+All numbers below were measured on 2026-12-26 with the scripts in `packages/eval/scripts`, except those in the
+section "After the PoC", which were measured on 2026-12-27.
 The raw data is in `packages/eval/results/`. Every number is measured, unless the text marks it as arithmetic
 on measured values or as taken from documentation.
 
@@ -23,6 +24,11 @@ on measured values or as taken from documentation.
 | M7 evaluation | Done, except the live wiki on 4G, warm and search, which stopped at HTTP 429 |
 | M8 demo | Deployed at <https://rubensworks.github.io/static-wikibase-reader.js/>, 73 MB. The suite passes against it |
 | M9 second Wikibase | Not done. The app reads all instance settings from `config/instance.json` (or `SWR_CONFIG`), but no second instance was fetched |
+
+Since then, two steps toward using Comunica where it adds the most (see "After the PoC" below): entity pages no
+longer load Comunica (backend A cold on GitHub Pages: 258 ms instead of 419 ms), and a query page runs SPARQL
+over the whole snapshot, alone or with Wikidata. Its two federated examples are not verified, because Wikidata
+rate limited this container.
 
 ## Setup
 
@@ -407,6 +413,125 @@ same information, not the same layout.
 | Interface language selector | Missing | English only |
 | Fresh data | Missing | The snapshot is as of its fetch window; there is no update mechanism beyond re-running the pipeline |
 | From Wikidata panel, federated lists | Extra | Not on the live wiki |
+
+## After the PoC: Steps 0 and 1 and the endpoint check (2026-12-27)
+
+Measured on 2026-12-27, on the same kind of container as above (4 Intel Xeon vCPUs at 2.30 GHz, 17 GB,
+Chromium 159.0.8154.112, Node v22.24.0, outbound HTTPS through an egress proxy). The goal of these steps is to use
+Comunica where it adds something a JSON app could not easily do, and not where a direct lookup is enough.
+
+### Step 0: entity pages without the query engine
+
+Reading an entity only needs lookups by subject. Entity pages now call `match()` on the source directly
+(an `rdf-stores` store for backend A, the HDT document for backend B), so backend A pages no longer download
+Comunica unless the entity links to Wikidata. Five named queries were removed. Backend B still loads Comunica for
+"what links here", which opens on its own there.
+
+- **Same output.** The text of `main` (without the Wikidata panel and the links section) of 62 entities on both
+  backends, 124 pages, is identical between the old and the new build.
+- **A test** checks that the page of Q10 on backend A requests no `comunica-*.js` chunk. It fails on the old build
+  and passes on the new one.
+- **Locally**, cold, backend A, unthrottled, 40 entities, `http://localhost:4180/`
+  (`render-step0-before.csv`, `render-step0-after.csv`, and their `summary-*.md`):
+
+  | Build | Ready p50 ms | Ready p95 ms | Requests p50 | KB p50 |
+  | --- | --- | --- | --- | --- |
+  | Before | 241 | 278 | 10 | 410 |
+  | After | 83 | 93 | 9 | 117 |
+
+- **On GitHub Pages**, from 11:19 UTC, the same 20 entities as the table "On GitHub Pages" above
+  (`render-pages-step0.csv`, `summary-pages-step0.md`). The run was stopped before backend B on 4G, because of the
+  Wikidata rate limit described below, so that row is missing.
+
+  | Target | Network | Cache | OK | Ready p50 ms (before) | Ready p50 ms | Ready p95 ms | KB p50 (before) | KB p50 |
+  | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+  | A | unthrottled | cold | 20/20 | 419 | 258 | 386 | 434 | 140 |
+  | A | unthrottled | warm | 20/20 | 146 | 58 | 168 | 23 | 23 |
+  | A | 4G | cold | 20/20 | 2,960 | 1,297 | 1,329 | 434 | 140 |
+  | A | 4G | warm | 20/20 | 340 | 308 | 345 | 23 | 23 |
+  | B | unthrottled | cold | 20/20 | 4,319 | 4,072 | 4,464 | 2,197 | 1,802 |
+  | B | unthrottled | warm | 20/20 | 4,022 | 3,972 | 4,454 | 1,520 | 1,148 |
+
+  On a cold load, backend A now takes less than the live wiki's 490 ms to DOMContentLoaded, measured the day
+  before. On 4G, the cold load more than halved, since about 300 KB less JavaScript crosses the 1.6 Mbit/s link. Backend B barely changed:
+  its time is in the HDT round trips. Its bytes dropped by 0.4 MB, which I did not trace.
+
+### Step 1: a query page over the snapshot
+
+`#/query` runs SPARQL over the whole snapshot in the browser. Nine example queries cover the snapshot alone
+(sites per host, MediaWiki versions, extensions, sites per year, most linked Wikibases, largest sites,
+availability, statements per property, and a `CONSTRUCT` of one entity); two more join it with Wikidata. Results
+show up to 1,000 rows; downloads run the query again and serialize everything with Comunica's own serializers
+(CSV, TSV, SPARQL JSON, Turtle, N-Triples). Three serializer actors were added to the engine, which grew by 6 kB
+(1,421 to 1,427 kB as Vite reports it, under 1 kB more gzipped). The page is its own chunk of 4.8 kB gzipped, so
+other pages do not load it.
+
+- **Correctness.** For seven examples, the row count and first row equal values counted with `grep` and `awk` in
+  the N-Triples, in both snapshot modes. For example 2,334 Wikibase sites on Wikibase Cloud, 2,018 on MediaWiki
+  1.43.5, 304 linking to Wikidata, 870 triples about Q1, and 3,170 `P3` statements in the CSV download of a query
+  whose table stops at 1,000. 23 tests in `tests/query.spec.ts` cover this, plus the link, Stop, the downloads,
+  the two modes and the guard; the full suite has 83.
+- **Two snapshot modes.** By default the first query downloads `data.hdt` and its index (8.11 MiB) and opens them
+  with `HdtDocument.fromBuffer`; after that, no query sends a request. With `?snapshot=ranges` the page reads
+  the same file through range requests, as backend B does.
+- **Locally** (`queries-local.csv`), each run in a fresh context. The first query is `ASK { ?s ?p ?o }`, so that
+  loading the engine (429 KB in 6 requests, the same in both modes) and the snapshot is counted apart from the
+  examples. p50 over 5 runs unthrottled and 3 on 4G; KB is 1,024 bytes, as above:
+
+  | Network | Snapshot | First query | Its KB | Examples, summed | Their requests | Their KB |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | unthrottled | memory | 244 ms | 8,731 | 3.7 s | 0 | 0 |
+  | unthrottled | ranges | 268 ms | 1,433 | 4.3 s | 79 | 1,862 |
+  | 4G | memory | 45.0 s | 8,731 | 3.7 s | 0 | 0 |
+  | 4G | ranges | 8.3 s | 1,433 | 17.8 s | 79 | 1,862 |
+
+  Per example, in memory: 9 to 80 ms for five of them, 139 and 208 ms for two, 0.7 s for the largest sites (a
+  `MAX` over 1,594 statements) and 2.4 s for statements per property (every triple of the snapshot, grouped).
+- **Locally, on 4G**, the uncompressed 8.11 MiB took 45 s before the first answer, while range requests answered
+  after 8.3 s and finished all nine examples after 26 s in total.
+- **On GitHub Pages** (`queries-pages.csv`), from 11:47 UTC, the same protocol. Wikidata was blocked and
+  received no request.
+
+  | Network | Snapshot | First query | Its KB | Examples, summed | Their requests | Their KB |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | unthrottled | memory | 326 ms | 5,064 | 4.0 s | 0 | 0 |
+  | unthrottled | ranges | 834 ms | 1,469 | 5.7 s | 79 | 1,892 |
+  | 4G | memory | 26.2 s | 5,064 | 3.8 s | 0 | 0 |
+  | 4G | ranges | 8.8 s | 1,469 | 18.7 s | 79 | 1,891 |
+
+  GitHub Pages compresses `data.hdt` (5.85 MiB, sent as 2.39 MiB) and its index (2.26 MiB, sent as 2.13 MiB)
+  when the browser accepts gzip, so the in-memory snapshot transfers 4.52 MiB there. The local test server
+  compresses only text, which is why the local table shows 8.11 MiB and 45 s on 4G. Range requests are not compressed in
+  either place. Over the real network the in-memory snapshot is clearly better unthrottled (first answer after
+  326 ms against 834 ms, the examples in 4.0 s against 5.7 s). On 4G it ends up in about the same total time as
+  range requests (30.0 s against 27.4 s, arithmetic on the p50 values), but its first answer takes 26 s instead
+  of 9 s. So neither mode is better everywhere. The page offers the other mode as a link; choosing it from the
+  connection would be the next step.
+
+### Registry endpoints, for reading other Wikibases (Step 3)
+
+2,203 items in the snapshot have a query service endpoint (P8), 2,132 of them on wikibase.cloud. A seeded sample of
+20 (14 on wikibase.cloud, 6 elsewhere) was asked `ASK { ?s ?p ?o }` with an `Origin` header, one request every
+3 s, to see whether a browser could query them directly (`endpoints-check.csv`).
+
+- None answered a query. 15 answered HTTP 502 with the wikibase.cloud "Bad Gateway" page: 11 on wikibase.cloud,
+  plus wikibase.world itself and three custom domains hosted there. 3 answered 404 (the wiki no longer exists),
+  one connection failed and one timed out after 15 s.
+- The 502 does not come from this container's proxy: the CONNECT succeeded and the page links to
+  status.wikibase.cloud. The main page of wikibase.world answered 200, and the status page reported no issues.
+- So whether these endpoints send CORS headers is still unknown. I cannot tell whether the query services were
+  down for everyone or only for this network. Step 3 is blocked until they answer.
+
+### Wikidata rate limited this container
+
+While I tried the query page's two federated examples, the Wikidata Query Service answered four parallel
+`ASK` requests with HTTP 429 (`Retry-After: 10`, from its Varnish front end). A 429 response has no CORS header,
+so the browser reported a CORS error. Comunica then treats the source as non-empty, as it does for any failed ASK,
+and the guard refused the resulting unbound `SELECT`, so nothing unbound was sent. I stopped all traffic to
+Wikidata, including the GitHub Pages measurement above, whose own Wikidata requests had all succeeded. One mistake
+afterwards: I ran the whole test suite, whose federation and list tests query Wikidata. I did not count those
+requests; by the counts measured for the same pages the day before (7 per panel, 8 and 15 per list) it was about
+50. They all passed. The two federated examples on the query page are not verified against Wikidata.
 
 ## Findings for the libraries
 

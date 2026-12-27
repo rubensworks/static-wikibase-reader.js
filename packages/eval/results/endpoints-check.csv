@@ -1,0 +1,21 @@
+date,item,endpoint,status,acao,seconds,body
+2026-12-27,Q2695,https://artplants.wikibase.cloud/query/sparql,502,none,0.556149,wikibase.cloud Bad Gateway page
+2026-12-27,Q1717,https://hisqu.wikibase.cloud/query/sparql,502,none,0.410388,wikibase.cloud Bad Gateway page
+2026-12-27,Q3793,https://anton9999.wikibase.cloud/query/sparql,404,none,0.429119,wikibase.cloud unknown-domain page
+2026-12-27,Q2674,https://arkansashistory.wikibase.cloud/query/sparql,404,none,0.432434,wikibase.cloud unknown-domain page
+2026-12-27,Q3139,https://cryptoxxx.wikibase.cloud/query/sparql,502,none,0.412489,wikibase.cloud Bad Gateway page
+2026-12-27,Q3374,https://medienrestaurierung.wikibase.cloud/query/sparql,502,none,0.414456,wikibase.cloud Bad Gateway page
+2026-12-27,Q453,https://discovery-tales.wikibase.cloud/query/sparql,502,none,0.428201,wikibase.cloud Bad Gateway page
+2026-12-27,Q3254,https://mrclicko.wikibase.cloud/query/sparql,502,none,1.439097,wikibase.cloud Bad Gateway page
+2026-12-27,Q2138,https://upa-dke-test-v1.wikibase.cloud/query/sparql,404,none,0.440328,wikibase.cloud unknown-domain page
+2026-12-27,Q3186,https://qurultay.wikibase.cloud/query/sparql,502,none,0.511765,wikibase.cloud Bad Gateway page
+2026-12-27,Q3496,https://wikibasesuitetest.wikibase.cloud/query/sparql,502,none,0.428427,wikibase.cloud Bad Gateway page
+2026-12-27,Q408,https://shira.wikibase.cloud/query/sparql,502,none,0.413715,wikibase.cloud Bad Gateway page
+2026-12-27,Q3157,https://curtainindubai.wikibase.cloud/query/sparql,502,none,0.420133,wikibase.cloud Bad Gateway page
+2026-12-27,Q3873,https://kosztolanyi.wikibase.cloud/query/sparql,502,none,1.503226,wikibase.cloud Bad Gateway page
+2026-12-27,Q1970,https://trchanmp.gotdns.ch/query/sparql,000,none,0.073778,connection failed
+2026-12-27,Q3237,https://sparql-examples.semscape.org/query/sparql,502,none,0.920015,wikibase.cloud Bad Gateway page
+2026-12-27,Q3,https://wikibase.world/query/sparql,502,none,0.510716,wikibase.cloud Bad Gateway page
+2026-12-27,Q600,https://mndb.lophocmatngu.wiki/query/sparql,502,none,0.502904,wikibase.cloud Bad Gateway page
+2026-12-27,Q3751,https://wb.t-h.ca/query/sparql,502,none,0.575131,wikibase.cloud Bad Gateway page
+2026-12-27,Q77,https://mixnmatch-query.wmflabs.org/proxy/wdqs/bigdata/namespace/wdq/sparql,000,none,15.002215,timeout

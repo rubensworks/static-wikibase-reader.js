@@ -469,8 +469,8 @@ other pages do not load it.
 - **Correctness.** For seven examples, the row count and first row equal values counted with `grep` and `awk` in
   the N-Triples, in both snapshot modes. For example 2,334 Wikibase sites on Wikibase Cloud, 2,018 on MediaWiki
   1.43.5, 304 linking to Wikidata, 870 triples about Q1, and 3,170 `P3` statements in the CSV download of a query
-  whose table stops at 1,000. 23 tests in `tests/query.spec.ts` cover this, plus the link, Stop, the downloads,
-  the two modes and the guard; the full suite has 83.
+  whose table stops at 1,000. 24 tests in `tests/query.spec.ts` cover this, plus the link, Stop, the downloads,
+  the two modes, the example menu and the guard; the full suite has 84.
 - **Two snapshot modes.** By default the first query downloads `data.hdt` and its index (8.11 MiB) and opens them
   with `HdtDocument.fromBuffer`; after that, no query sends a request. With `?snapshot=ranges` the page reads
   the same file through range requests, as backend B does.

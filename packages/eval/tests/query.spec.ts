@@ -160,3 +160,14 @@ test('the page switches between the snapshot in memory and range requests, keepi
   await page.getByRole('link', { name: 'Download it once instead' }).click();
   await expect(page).toHaveURL(/\?backend=b#\/query/u);
 });
+
+test('the example menu shows the loaded example, and clears when the query is edited', async({ page }) => {
+  await blockWikidata(page);
+  await page.goto('./#/query');
+  const menu = page.locator('main.query select');
+  await expect(menu).toHaveValue('sites-per-host');
+  await menu.selectOption('most-linked');
+  await page.locator('main.query textarea').press('End');
+  await page.locator('main.query textarea').pressSequentially(' ');
+  await expect(menu).toHaveValue('');
+});

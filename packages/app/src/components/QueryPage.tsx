@@ -79,6 +79,7 @@ export function QueryPage(props: { params: QueryParams }) {
   const initial = examples[0];
   const [ text, setText ] = useState(props.params.query ?? initial.query);
   const [ wikidata, setWikidata ] = useState(props.params.query ? props.params.wikidata : initial.wikidata);
+  const [ exampleId, setExampleId ] = useState(examples.find(x => x.query === text)?.id ?? '');
   const [ state, setState ] = useState<'idle' | 'running' | 'ready' | 'error'>('idle');
   const [ output, setOutput ] = useState<QueryOutput | undefined>();
   const [ error, setError ] = useState<string | undefined>();
@@ -146,8 +147,9 @@ export function QueryPage(props: { params: QueryParams }) {
         <p class="muted">The first query downloads the snapshot once (8.5 MB, about 4.7 MB compressed), after which queries need no requests. On a slow connection, <a href={withSnapshot('ranges')}>read it with range requests</a> instead.</p>}
       <div class="query-controls">
         <label>Example{' '}
-          <select onChange={e => {
+          <select value={exampleId} onChange={e => {
             const example = examples.find(x => x.id === (e.target as HTMLSelectElement).value);
+            setExampleId(example?.id ?? '');
             if (example) {
               setText(example.query);
               setWikidata(example.wikidata);
@@ -159,7 +161,10 @@ export function QueryPage(props: { params: QueryParams }) {
         </label>
         <label><input type="checkbox" checked={wikidata} onChange={e => setWikidata((e.target as HTMLInputElement).checked)} /> Include Wikidata</label>
       </div>
-      <textarea class="query-text" spellcheck={false} rows={14} value={text} onInput={e => setText((e.target as HTMLTextAreaElement).value)} />
+      <textarea class="query-text" spellcheck={false} rows={14} value={text} onInput={e => {
+        setText((e.target as HTMLTextAreaElement).value);
+        setExampleId('');
+      }} />
       <div class="query-controls">
         <button type="button" onClick={run} disabled={state === 'running'}>Run</button>
         {state === 'running' ? <button type="button" onClick={() => running.current?.stop()}>Stop</button> : null}

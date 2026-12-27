@@ -1,0 +1,12 @@
+# title: Most installed MediaWiki extensions
+# sources: snapshot
+PREFIX wb: <https://wikibase.world/entity/>
+PREFIX wbt: <https://wikibase.world/prop/direct/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?extension ?extensionLabel (COUNT(DISTINCT ?site) AS ?sites) WHERE {
+  ?site wbt:P14 ?extension .
+  OPTIONAL { ?extension rdfs:label ?extensionLabel . FILTER(LANG(?extensionLabel) = "en") }
+}
+GROUP BY ?extension ?extensionLabel
+ORDER BY DESC(?sites)
+LIMIT 20

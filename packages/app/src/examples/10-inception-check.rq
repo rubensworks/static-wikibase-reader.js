@@ -1,0 +1,17 @@
+# title: Inception dates here and on Wikidata (federated)
+# sources: snapshot, wikidata
+# A consistency check: items whose inception on this wiki and on Wikidata fall in different years come first.
+PREFIX wb: <https://wikibase.world/entity/>
+PREFIX wbt: <https://wikibase.world/prop/direct/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX wdt: <http://www.wikidata.org/prop/direct/>
+SELECT ?item ?itemLabel ?here ?onWikidata ?sameYear WHERE {
+  ?item wbt:P5 ?here ;
+    wbt:P36 ?id .
+  FILTER(REGEX(STR(?id), "^[PQL][1-9][0-9]*$"))
+  OPTIONAL { ?item rdfs:label ?itemLabel . FILTER(LANG(?itemLabel) = "en") }
+  BIND(IRI(CONCAT("http://www.wikidata.org/entity/", STR(?id))) AS ?counterpart)
+  ?counterpart wdt:P571 ?onWikidata .
+  BIND(YEAR(?here) = YEAR(?onWikidata) AS ?sameYear)
+}
+ORDER BY ?sameYear ?itemLabel

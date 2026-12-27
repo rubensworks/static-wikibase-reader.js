@@ -1,0 +1,13 @@
+# title: Largest Wikibase sites by highest item ID
+# sources: snapshot
+PREFIX wb: <https://wikibase.world/entity/>
+PREFIX wbt: <https://wikibase.world/prop/direct/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?site ?siteLabel (MAX(?highest) AS ?highestItemId) WHERE {
+  ?site wbt:P3 wb:Q10 ;
+    wbt:P67 ?highest .
+  OPTIONAL { ?site rdfs:label ?siteLabel . FILTER(LANG(?siteLabel) = "en") }
+}
+GROUP BY ?site ?siteLabel
+ORDER BY DESC(?highestItemId)
+LIMIT 20

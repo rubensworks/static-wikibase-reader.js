@@ -1,0 +1,10 @@
+# title: MediaWiki versions in use
+# sources: snapshot
+PREFIX wb: <https://wikibase.world/entity/>
+PREFIX wbt: <https://wikibase.world/prop/direct/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?version (COUNT(DISTINCT ?site) AS ?sites) WHERE {
+  ?site wbt:P57 ?version .
+}
+GROUP BY ?version
+ORDER BY DESC(?sites)

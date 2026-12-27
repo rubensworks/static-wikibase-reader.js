@@ -654,6 +654,20 @@ const urn_comunica_default_query_result_serialize_actors_simple = new (require('
   'bus': https___linkedsoftwaredependencies_org_bundles_npm__comunica_bus_query_result_serialize__5_0_0_components_ActorQueryResultSerialize_jsonld_ActorQueryResultSerialize_default_bus,
   'busFailMessage': 'Query result serialization failed: none of the configured actors were able to serialize for type ${action.handle.type}'
 });
+const urn_comunica_default_query_result_serialize_actors_sparql_csv = new (require('@comunica/actor-query-result-serialize-sparql-csv').ActorQueryResultSerializeSparqlCsv)({
+  'mediaTypePriorities': {"text/csv":0.75},
+  'mediaTypeFormats': {"text/csv":"http://www.w3.org/ns/formats/SPARQL_Results_CSV"},
+  'name': 'urn:comunica:default:query-result-serialize/actors#sparql-csv',
+  'bus': https___linkedsoftwaredependencies_org_bundles_npm__comunica_bus_query_result_serialize__5_0_0_components_ActorQueryResultSerialize_jsonld_ActorQueryResultSerialize_default_bus,
+  'busFailMessage': 'Query result serialization failed: none of the configured actors were able to serialize for type ${action.handle.type}'
+});
+const urn_comunica_default_query_result_serialize_actors_sparql_tsv = new (require('@comunica/actor-query-result-serialize-sparql-tsv').ActorQueryResultSerializeSparqlTsv)({
+  'mediaTypePriorities': {"text/tab-separated-values":0.75},
+  'mediaTypeFormats': {"text/tab-separated-values":"http://www.w3.org/ns/formats/SPARQL_Results_TSV"},
+  'name': 'urn:comunica:default:query-result-serialize/actors#sparql-tsv',
+  'bus': https___linkedsoftwaredependencies_org_bundles_npm__comunica_bus_query_result_serialize__5_0_0_components_ActorQueryResultSerialize_jsonld_ActorQueryResultSerialize_default_bus,
+  'busFailMessage': 'Query result serialization failed: none of the configured actors were able to serialize for type ${action.handle.type}'
+});
 const urn_comunica_default_query_result_serialize_mediators_serialize = new (require('@comunica/mediator-race').MediatorRace)({
   'name': 'urn:comunica:default:query-result-serialize/mediators#serialize',
   'bus': https___linkedsoftwaredependencies_org_bundles_npm__comunica_bus_query_result_serialize__5_0_0_components_ActorQueryResultSerialize_jsonld_ActorQueryResultSerialize_default_bus
@@ -894,13 +908,18 @@ const urn_comunica_default_rdf_serialize_actors_n3 = new (require('@comunica/act
   'bus': https___linkedsoftwaredependencies_org_bundles_npm__comunica_bus_rdf_serialize__5_0_0_components_ActorRdfSerialize_jsonld_ActorRdfSerialize_default_bus,
   'busFailMessage': 'RDF serialization failed: none of the configured serializers were able to handle media type ${action.handleMediaType}'
 });
+const urn_comunica_default_rdf_serialize_mediators_serialize = new (require('@comunica/mediator-race').MediatorRace)({
+  'name': 'urn:comunica:default:rdf-serialize/mediators#serialize',
+  'bus': https___linkedsoftwaredependencies_org_bundles_npm__comunica_bus_rdf_serialize__5_0_0_components_ActorRdfSerialize_jsonld_ActorRdfSerialize_default_bus
+});
 const urn_comunica_default_rdf_serialize_mediators_mediaType = new (require('@comunica/mediator-combine-union').MediatorCombineUnion)({
   'field': 'mediaTypes',
   'name': 'urn:comunica:default:rdf-serialize/mediators#mediaType',
   'bus': https___linkedsoftwaredependencies_org_bundles_npm__comunica_bus_rdf_serialize__5_0_0_components_ActorRdfSerialize_jsonld_ActorRdfSerialize_default_bus
 });
-const urn_comunica_default_rdf_serialize_mediators_serialize = new (require('@comunica/mediator-race').MediatorRace)({
-  'name': 'urn:comunica:default:rdf-serialize/mediators#serialize',
+const urn_comunica_default_rdf_serialize_mediators_mediaTypeFormat = new (require('@comunica/mediator-combine-union').MediatorCombineUnion)({
+  'field': 'mediaTypeFormats',
+  'name': 'urn:comunica:default:rdf-serialize/mediators#mediaTypeFormat',
   'bus': https___linkedsoftwaredependencies_org_bundles_npm__comunica_bus_rdf_serialize__5_0_0_components_ActorRdfSerialize_jsonld_ActorRdfSerialize_default_bus
 });
 const urn_comunica_default_rdf_update_hypermedia_mediators_main = new (require('@comunica/mediator-race').MediatorRace)({
@@ -1373,6 +1392,14 @@ const urn_comunica_default_rdf_update_hypermedia_actors_put_ldp = new (require('
   'name': 'urn:comunica:default:rdf-update-hypermedia/actors#put-ldp',
   'bus': https___linkedsoftwaredependencies_org_bundles_npm__comunica_bus_rdf_update_hypermedia__5_0_0_components_ActorRdfUpdateHypermedia_jsonld_ActorRdfUpdateHypermedia_default_bus,
   'busFailMessage': 'RDF hypermedia updating failed: none of the configured actors were able to handle an update for ${action.url}'
+});
+const urn_comunica_default_query_result_serialize_actors_rdf = new (require('@comunica/actor-query-result-serialize-rdf').ActorQueryResultSerializeRdf)({
+  'mediatorRdfSerialize': urn_comunica_default_rdf_serialize_mediators_serialize,
+  'mediatorMediaTypeCombiner': urn_comunica_default_rdf_serialize_mediators_mediaType,
+  'mediatorMediaTypeFormatCombiner': urn_comunica_default_rdf_serialize_mediators_mediaTypeFormat,
+  'name': 'urn:comunica:default:query-result-serialize/actors#rdf',
+  'bus': https___linkedsoftwaredependencies_org_bundles_npm__comunica_bus_query_result_serialize__5_0_0_components_ActorQueryResultSerialize_jsonld_ActorQueryResultSerialize_default_bus,
+  'busFailMessage': 'Query result serialization failed: none of the configured actors were able to serialize for type ${action.handle.type}'
 });
 const urn_comunica_default_query_operation_actors_update_clear = new (require('@comunica/actor-query-operation-update-clear').ActorQueryOperationClear)({
   'mediatorUpdateQuads': urn_comunica_default_rdf_update_quads_mediators_main,
@@ -2167,6 +2194,9 @@ const urn_comunica_default_Runner = (https___linkedsoftwaredependencies_org_bund
   urn_comunica_default_query_process_actors_explain_physical,
   urn_comunica_default_query_result_serialize_actors_simple,
   urn_comunica_default_query_result_serialize_actors_sparql_json,
+  urn_comunica_default_query_result_serialize_actors_sparql_csv,
+  urn_comunica_default_query_result_serialize_actors_sparql_tsv,
+  urn_comunica_default_query_result_serialize_actors_rdf,
   urn_comunica_default_query_serialize_actors_sparql,
   urn_comunica_default_query_source_dereference_link_actors_force_sparql,
   urn_comunica_default_query_source_dereference_link_actors_dereference,

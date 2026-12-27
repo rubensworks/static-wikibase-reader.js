@@ -1,0 +1,14 @@
+# title: Properties of this wiki by number of statements
+# sources: snapshot
+PREFIX wb: <https://wikibase.world/entity/>
+PREFIX wbt: <https://wikibase.world/prop/direct/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX wikibase: <http://wikiba.se/ontology#>
+SELECT ?property ?propertyLabel (COUNT(*) AS ?statements) WHERE {
+  ?property wikibase:directClaim ?direct .
+  ?entity ?direct ?value .
+  OPTIONAL { ?property rdfs:label ?propertyLabel . FILTER(LANG(?propertyLabel) = "en") }
+}
+GROUP BY ?property ?propertyLabel
+ORDER BY DESC(?statements)
+LIMIT 25

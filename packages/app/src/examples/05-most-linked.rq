@@ -1,0 +1,12 @@
+# title: Wikibases that most sites link to
+# sources: snapshot
+PREFIX wb: <https://wikibase.world/entity/>
+PREFIX wbt: <https://wikibase.world/prop/direct/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?target ?targetLabel (COUNT(DISTINCT ?site) AS ?linkedFrom) WHERE {
+  ?site wbt:P55 ?target .
+  OPTIONAL { ?target rdfs:label ?targetLabel . FILTER(LANG(?targetLabel) = "en") }
+}
+GROUP BY ?target ?targetLabel
+ORDER BY DESC(?linkedFrom)
+LIMIT 15

@@ -1,0 +1,8 @@
+# title: Everything the snapshot says about Wikidata (Q1), as RDF
+# sources: snapshot
+PREFIX wb: <https://wikibase.world/entity/>
+PREFIX wbt: <https://wikibase.world/prop/direct/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+CONSTRUCT { wb:Q1 ?p ?o } WHERE {
+  wb:Q1 ?p ?o .
+}

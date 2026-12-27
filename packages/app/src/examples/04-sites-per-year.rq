@@ -1,0 +1,12 @@
+# title: New Wikibase sites per year
+# sources: snapshot
+PREFIX wb: <https://wikibase.world/entity/>
+PREFIX wbt: <https://wikibase.world/prop/direct/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?year (COUNT(DISTINCT ?site) AS ?sites) WHERE {
+  ?site wbt:P3 wb:Q10 ;
+    wbt:P5 ?inception .
+  BIND(YEAR(?inception) AS ?year)
+}
+GROUP BY ?year
+ORDER BY ?year

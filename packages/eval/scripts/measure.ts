@@ -34,6 +34,9 @@ const { values: opts, positionals } = parseArgs({
     'fed-external': { type: 'string', default: '20' },
     'fed-blocked': { type: 'string', default: '20' },
     'fed-list-runs': { type: 'string', default: '5' },
+    'query-runs': { type: 'string', default: '5' },
+    'query-4g-runs': { type: 'string', default: '3' },
+    snapshots: { type: 'string', default: 'memory,ranges' },
   },
 });
 const config = loadConfig();
@@ -542,6 +545,60 @@ function sizes(): void {
   console.log(JSON.stringify(out, null, 2));
 }
 
+/**
+ * The query page's examples over the snapshot alone, with the snapshot in memory and through range requests.
+ * Each run opens a fresh context. Its first query is a cheap ASK, so that loading the page, the engine and
+ * the snapshot is measured apart from the examples. Wikidata is blocked, since no example here needs it.
+ */
+async function queries(browser: Browser): Promise<void> {
+  const rows: Record<string, unknown>[] = [];
+  const first = 'ASK { ?s ?p ?o }';
+  for (const profile of opts.profiles!.split(',') as Profile[]) {
+    for (const snapshot of opts.snapshots!.split(',')) {
+      const runs = Number(profile === '4g' ? opts['query-4g-runs'] : opts['query-runs']);
+      for (let run = 1; run <= runs; run++) {
+        const { context, page, net } = await newPage(browser, profile);
+        try {
+          await page.route(/query\.wikidata\.org/u, route => route.abort('connectionrefused'));
+          await page.goto(`${base}${snapshot === 'ranges' ? '?snapshot=ranges' : ''}#/query`);
+          await page.waitForSelector('main.query select', { timeout: 120_000 });
+          const examples = await page.$$eval('main.query select option', options => options
+            .filter(o => o.getAttribute('value') && !/federated/u.test(o.textContent ?? ''))
+            .map(o => o.getAttribute('value')!));
+          for (const [ order, id ] of [ 'first-ask', ...examples ].entries()) {
+            net.reset();
+            if (id === 'first-ask') {
+              await page.locator('main.query textarea').fill(first);
+            } else {
+              await page.locator('main.query select').selectOption(id);
+            }
+            await page.getByRole('button', { name: 'Run' }).click();
+            const main = page.locator('main.query');
+            await main.and(page.locator('[data-state="ready"], [data-state="error"]')).waitFor({ timeout: 300_000 });
+            await settle(net, 300, 10_000);
+            const totals = net.totals();
+            const row = {
+              profile, snapshot, run, order, query: id,
+              state: await main.getAttribute('data-state'),
+              rows: await main.getAttribute('data-rows'),
+              ms: await main.getAttribute('data-ms'),
+              requests: totals.requests, bytes: totals.bytes,
+              hdt_requests: totals.hdt_requests ?? 0, hdt_bytes: totals.hdt_bytes ?? 0,
+              app_requests: totals.app_requests ?? 0, app_bytes: totals.app_bytes ?? 0,
+              wikidata_requests: totals.wikidata_requests ?? 0,
+            };
+            rows.push(row);
+            console.log(`${profile} ${snapshot} #${run} ${id} ${row.state} rows=${row.rows} ${row.ms}ms req=${row.requests} bytes=${row.bytes}`);
+          }
+        } finally {
+          await context.close();
+        }
+        writeCsv(`queries${tag}.csv`, rows);
+      }
+    }
+  }
+}
+
 const command = positionals[0] ?? 'all';
 const stopServer = await ensureServer();
 const browser = await chromium.launch();
@@ -561,6 +618,9 @@ try {
   }
   if (command === 'sizes' || command === 'all') {
     sizes();
+  }
+  if (command === 'queries') {
+    await queries(browser);
   }
 } finally {
   await browser.close();

@@ -3,6 +3,8 @@ import { config, currentBackend, dataUrl } from '../config.ts';
 import { log, onLog } from '../log.ts';
 import { EntityPage } from './EntityPage.tsx';
 import { ListPage } from './ListPage.tsx';
+import type { QueryParams } from './query-hash.ts';
+import { parseQueryHash } from './query-hash.ts';
 import { SearchBox } from './Search.tsx';
 
 interface Manifest {
@@ -14,7 +16,7 @@ interface Manifest {
   source: string;
 }
 
-type Route = { page: 'home' } | { page: 'entity'; id: string } | { page: 'list'; id: string };
+type Route = { page: 'home' } | { page: 'entity'; id: string } | { page: 'list'; id: string } | { page: 'query'; params: QueryParams };
 
 function parseRoute(hash: string): Route {
   const entity = /^#\/entity\/([PQL]\d+)$/u.exec(hash);
@@ -24,6 +26,10 @@ function parseRoute(hash: string): Route {
   const list = /^#\/list\/([\w-]+)$/u.exec(hash);
   if (list) {
     return { page: 'list', id: list[1] };
+  }
+  const query = /^#\/query(?:\?(.*))?$/u.exec(hash);
+  if (query) {
+    return { page: 'query', params: parseQueryHash(query[1]) };
   }
   return { page: 'home' };
 }
@@ -36,6 +42,17 @@ function useRoute(): Route {
     return () => removeEventListener('hashchange', onHash);
   }, []);
   return route;
+}
+
+type QueryPageType = typeof import('./QueryPage.tsx').QueryPage;
+
+/** The query page and its examples are only downloaded when it is opened. */
+function LazyQueryPage(props: { params: QueryParams }) {
+  const [ Page, setPage ] = useState<QueryPageType | undefined>();
+  useEffect(() => {
+    import('./QueryPage.tsx').then(m => setPage(() => m.QueryPage), () => undefined);
+  }, []);
+  return Page ? <Page params={props.params} /> : <main class="query" data-state="loading"><h1>Query the snapshot</h1><p class="muted">Loading…</p></main>;
 }
 
 function RequestSummary() {
@@ -53,12 +70,13 @@ function Home(props: { manifest?: Manifest }) {
     <main class="home">
       <h1>{config.name}, read from static files</h1>
       <p>This is a read-only copy of <a href={config.siteUrl}>{config.siteUrl}</a> that runs entirely in your browser.
-        Every page is a SPARQL query, executed in the page by <a href="https://comunica.dev/">Comunica</a> over static files on this host, joined live with <a href="https://www.wikidata.org/">Wikidata</a> where the two share identifiers.</p>
+        Entity pages are read directly from static files on this host. The query page, the lists and the "From Wikidata" panel are SPARQL queries, executed in the page by <a href="https://comunica.dev/">Comunica</a> over the same files and joined live with <a href="https://www.wikidata.org/">Wikidata</a> where the two share identifiers.</p>
       {m ?
         <p class="muted">Snapshot of {m.snapshotFinished?.slice(0, 10) ?? m.snapshotStarted.slice(0, 10)}: {m.entityCount.items.toLocaleString('en')} items, {m.entityCount.properties} properties, {m.tripleCount.toLocaleString('en')} triples. License: <a href={m.license[0]}>CC0 1.0</a>.</p> :
         null}
       <h2>Start here</h2>
       <ul>
+        <li><a href="#/query">Query the snapshot</a> with SPARQL, alone or together with Wikidata</li>
         <li><a href="#/entity/Q10">Wikibase site (Q10)</a>, the class of all listed Wikibases</li>
         <li><a href="#/entity/Q1">Wikidata (Q1)</a>, the largest item, with a "From Wikidata" panel</li>
         <li><a href="#/entity/P36">Wikidata entity identifier (P36)</a>, the property that links to Wikidata</li>
@@ -88,12 +106,14 @@ export function App() {
       <header class="site-header">
         <a class="brand" href="#/">{config.name} <span class="muted">static reader</span></a>
         <SearchBox navigate={navigate} />
+        <a class="query-link" href="#/query">Query</a>
         <a class="backend" href={`?backend=${otherBackend}${location.hash}`} title="Switch the source of entity pages">
           backend {backend.toUpperCase()} <span class="muted">(switch to {otherBackend.toUpperCase()})</span>
         </a>
       </header>
       {route.page === 'entity' ? <EntityPage key={`${route.id} ${backend}`} id={route.id} backend={backend} lang={lang} snapshotDate={snapshotDate} /> : null}
       {route.page === 'list' ? <ListPage id={route.id} /> : null}
+      {route.page === 'query' ? <LazyQueryPage params={route.params} /> : null}
       {route.page === 'home' ? <Home manifest={manifest} /> : null}
       <footer class="site-footer">
         <p>Data: <a href={config.siteUrl}>{config.name}</a>, snapshot of {snapshotDate?.slice(0, 10) ?? '…'}, <a href={config.license}>CC0 1.0</a>. Read-only; edit on the live wiki.</p>

@@ -1,0 +1,12 @@
+# title: Availability of Wikibase sites
+# sources: snapshot
+PREFIX wb: <https://wikibase.world/entity/>
+PREFIX wbt: <https://wikibase.world/prop/direct/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?status ?statusLabel (COUNT(DISTINCT ?site) AS ?sites) WHERE {
+  ?site wbt:P3 wb:Q10 ;
+    wbt:P13 ?status .
+  OPTIONAL { ?status rdfs:label ?statusLabel . FILTER(LANG(?statusLabel) = "en") }
+}
+GROUP BY ?status ?statusLabel
+ORDER BY DESC(?sites)

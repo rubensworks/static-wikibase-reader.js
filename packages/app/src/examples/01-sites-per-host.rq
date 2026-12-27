@@ -1,0 +1,12 @@
+# title: Wikibase sites per host
+# sources: snapshot
+PREFIX wb: <https://wikibase.world/entity/>
+PREFIX wbt: <https://wikibase.world/prop/direct/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?host ?hostLabel (COUNT(?site) AS ?sites) WHERE {
+  ?site wbt:P3 wb:Q10 ;
+    wbt:P2 ?host .
+  OPTIONAL { ?host rdfs:label ?hostLabel . FILTER(LANG(?hostLabel) = "en") }
+}
+GROUP BY ?host ?hostLabel
+ORDER BY DESC(?sites)

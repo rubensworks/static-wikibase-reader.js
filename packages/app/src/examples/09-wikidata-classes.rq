@@ -1,0 +1,16 @@
+# title: What Wikidata says linked items are (federated)
+# sources: snapshot, wikidata
+# The counterpart is built from the link in the snapshot, so every request to Wikidata is bound to it.
+PREFIX wb: <https://wikibase.world/entity/>
+PREFIX wbt: <https://wikibase.world/prop/direct/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX wdt: <http://www.wikidata.org/prop/direct/>
+SELECT ?item ?itemLabel ?counterpart ?class ?classLabel WHERE {
+  ?item wbt:P36 ?id .
+  FILTER(REGEX(STR(?id), "^[PQL][1-9][0-9]*$"))
+  OPTIONAL { ?item rdfs:label ?itemLabel . FILTER(LANG(?itemLabel) = "en") }
+  BIND(IRI(CONCAT("http://www.wikidata.org/entity/", STR(?id))) AS ?counterpart)
+  ?counterpart wdt:P31 ?class .
+  OPTIONAL { ?class rdfs:label ?classLabel . FILTER(LANG(?classLabel) = "en") }
+}
+ORDER BY ?classLabel ?itemLabel

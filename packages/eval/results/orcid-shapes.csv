@@ -1,0 +1,10 @@
+date,endpoints,engine,shape,dois,wikidata_requests,breakdown,rows,articles,authors,check
+2026-12-27,mock,5.6.1 page config (batched ASK; blocks of 200),page,394,9,2 batched ASK + 4 VALUES P356 + 2 VALUES P50 + 1 VALUES P496,10,10,7,equal to Oxigraph 0.4.11
+2026-12-27,mock,5.6.1 batched ASK (blocks of 25),inner,394,37,2 batched ASK + 32 VALUES P356 + 1 SELECT P496 + 2 VALUES P50,10,10,7,
+2026-12-27,mock,5.6.1 batched ASK (blocks of 25),self,15,62,2 batched ASK + 30 SELECT P356 + 20 VALUES P50 + 10 VALUES P496,15,10,7,equal to Oxigraph 0.4.11
+2026-12-27,mock,next/minor + #2184 #2185 #2186 #2187,self,15,7,2 batched ASK + 2 VALUES P356 + 2 VALUES P50 + 1 VALUES P496,15,10,7,equal to Oxigraph 0.4.11
+2026-12-27,mock,next/minor + #2184 #2185 #2186 #2187,nested,15,7,2 batched ASK + 1 SELECT P496 + 2 VALUES P356 + 2 VALUES P50,15,10,0,equal to Oxigraph 0.4.11
+2026-12-27,mock,next/minor + #2184 #2185 #2186 #2187,original,15,7,2 batched ASK + 1 SELECT P496 + 2 VALUES P356 + 2 VALUES P50,15,7,,equal to Oxigraph 0.4.11
+2026-12-27,live v2,next/minor + #2184 #2185 #2186 #2187,original,15,7,all HTTP 200,15,15,,
+2026-12-27,live v2,next/minor + #2184 #2185 #2186 #2187,nested,15,7,all HTTP 200,15,15,0,QLever on the scholarly graph: 14 articles and no authors for the same 15 DOIs
+2026-12-27,live v2,next/minor + #2184 #2185 #2186 #2187,inner,15,7,all HTTP 200,15,15,15,

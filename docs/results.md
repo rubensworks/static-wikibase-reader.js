@@ -565,6 +565,59 @@ wikibase.world IRIs. The Wikidata Query Service does not hold triples about thos
 almost certainly empty (the response bodies were not recorded). Knowing which subject namespaces a source covers,
 for instance from a VoID `void:uriSpace`, would let Comunica skip such requests. That is not implemented.
 
+### The ORCID publications page (2026-12-27)
+
+`#/orcid/<iD>` checks the works of a public ORCID record against Wikidata. One SPARQL query runs over three
+sources: the ORCID record in JSON-LD (`https://pub.orcid.org/v3.0/<iD>`), and the two query services of the split
+Wikidata graph, `query-next.wikidata.org` (main) and `query-scholarly-next.wikidata.org` (scholarly). For every DOI
+of the record it finds the items with that DOI (P356), and whether they have the person as author (P50, through
+the author's ORCID iD, P496). Two smaller queries over the record alone read the name and the list of works.
+Nothing is cached between checks.
+
+The page loads its own engine (`packages/app/comunica/orcid/config.json`): the app's configuration plus the
+JSON-LD parser, batched source-selection ASKs with a 10 s timeout, and blocks of 200 bindings instead of 25 for both
+bind-source joins. The two endpoints answer the batched ASK form, unlike Wikidata's Blazegraph (see below). The
+guard against unbound queries now also accepts a pattern whose object is a literal or bound by `VALUES`, such as
+`?article wdt:P356 ?doi` with `VALUES ?doi`, and the batched ASK form. The 60-request limit per query covers all
+Wikidata hosts.
+
+**Measured.** On 2026-12-27 at 16:14 UTC, the app was served from localhost to Chromium 159 in this container
+(4 vCPU, 17 GB, outbound through the egress proxy, unthrottled), and it checked the record 0000-0001-9488-1870
+twice, in fresh contexts. The test browser refused Wikidata requests past 20 per page load, and all of them after a
+403 or 429. Neither limit was reached. All 30 requests were answered with HTTP 200, and both runs gave the same
+result: 323 works, 317 with a DOI (394 distinct DOIs), 121 on Wikidata, 119 of them with the author linked, 2
+without, and 196 not on Wikidata.
+
+| Run | Works listed | Done | Wikidata requests | Other requests |
+|---|---|---|---|---|
+| 1 | 1.64 s | 3.47 s | 12 | 3 |
+| 2 | 1.45 s | 2.77 s | 12 | 3 |
+
+Times are from navigation. The 12 Wikidata requests were 2 batched ASKs (one per endpoint), 4 lookups of
+P356 with 200 and 194 DOIs, 2 of P50 for the items found, and 4 of P496 for their authors, to the main graph. Each
+took 92 to 432 ms. The other 3 requests are the ORCID record (129 KB, 16 KB as sent compressed) and
+schema.org's JSON-LD context (206 KB), found through a `Link` header of its 8 KB home page. The context is the largest download of a check; bundling it with the page would
+save it. Raw data: [`orcid-check.csv`](../packages/eval/results/orcid-check.csv) and
+[`orcid-check-requests.csv`](../packages/eval/results/orcid-check-requests.csv), with every query.
+
+The result was checked independently with 6 more requests: all 394 DOIs, in upper case, lower case and as in the
+record, on the v1 (`query.wikidata.org`, `query-scholarly.wikidata.org`) and v2 endpoints, and P50 for the items
+found. Both give the same 128 DOI matches (11 in the main graph, 117 in the scholarly graph) for 126 items, none in
+lower case, so the same 121, 119 and 2 works.
+
+**The query shape depends on the Comunica version.** The natural query keeps the DOIs without an item through an
+`OPTIONAL` around the P356 pattern, with the author check nested inside it. Comunica 5.6.1 answers that correctly
+but sends one request per DOI: 62 requests for 15 DOIs against mock endpoints. With the four pull requests below
+it takes 7. The page therefore uses an inner join on P356, which 5.6.1 runs in 9 requests for all 394 DOIs against
+the mock endpoints and 12 against Wikidata, and it takes the DOIs without an item from the list of works. The mock
+endpoints were local Comunica SPARQL endpoints over generated data, not in this repository; rows were compared with
+Oxigraph 0.4.11. Raw data: [`orcid-shapes.csv`](../packages/eval/results/orcid-shapes.csv).
+
+An earlier version of this query had a mistake of its own: `OPTIONAL { ?article wdt:P356 ?doi .
+OPTIONAL { ?article wdt:P50 ?person } }`, with `?person` bound outside. In SPARQL the inner group is evaluated on
+its own, so an article with other authors but not this person matched no row and showed as missing. On this record
+every found article had the person as author, so the live runs did not show it; the mock data did.
+
 ## Findings for the libraries
 
 ### An incident: unbound queries sent to the Wikidata Query Service
@@ -581,7 +634,8 @@ resolving the counterpart in the app and passing it as a constant. It now writes
 `FILTER(?property IN (...))`, so that Comunica binds the counterpart itself. In addition, the reader:
 
 - refuses, in the fetch layer, any SELECT to Wikidata with a triple pattern whose subject is neither a constant
-  nor bound by `VALUES` (`packages/app/src/guard.ts`);
+  nor bound by `VALUES` (`packages/app/src/guard.ts`; since the ORCID page, a literal or `VALUES`-bound object
+  also counts as bound);
 - stops reading any Wikidata response after 10 MB.
 
 A Playwright test now checks that every SELECT sent to Wikidata is bound. This was a real load on a shared public
@@ -612,7 +666,15 @@ service, caused by this project, and it is reported here for that reason.
   federated query. The reader's fetch layer answers that request locally.
 - **Batched source-selection ASKs do not work on Wikidata's Blazegraph.** The batched form
   `SELECT (EXISTS {...} AS ?ask0) (EXISTS {...} AS ?ask1) ...` came back as one empty binding, so no answer could be
-  read. Single ASK queries work (0.10 to 0.13 s each), so the reader sets `batchAskQueries: false`.
+  read. Single ASK queries work (0.10 to 0.13 s each), so the reader sets `batchAskQueries: false`. The QLever
+  endpoints of the split graph do answer the batched form, in 0.11 to 0.43 s, so the ORCID page turns it on.
+- **Concurrent queries over the same document return incomplete results.** Two queries started at the same time
+  on one engine, over the same URL of a Turtle or JSON-LD document, gave 7 and 6 rows where one query alone gives
+  7, and 3 and 3 rows for the same query with `OPTIONAL`. They also fetched the document 41 to 212 times instead of
+  once or twice. This happens with 5.6.1 and with `next/minor`, and not with SPARQL endpoint sources. The ORCID page
+  runs its three queries one after the other for that reason. It is not reported or fixed in Comunica yet.
+- **Bind-source joins send blocks of 25 bindings by default.** For 394 DOIs that meant 16 requests per endpoint;
+  the ORCID page sets 200.
 - **An inner bind join can send one binding per request.** For the same `VALUES` of 4 IRIs and the same pattern
   `?entity rdfs:label ?label`, an inner join used `inner-bind` and sent 4 requests, while the same pattern inside
   `OPTIONAL` used `optional-bind-source` and sent one request with all 4 IRIs. The cause is that

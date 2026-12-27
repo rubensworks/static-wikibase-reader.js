@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-27T16:14:17.248Z",
+  "cpu": "4 x Intel(R) Xeon(R) Processor @ 2.30GHz",
+  "memoryGb": 17,
+  "os": "linux 6.18.44-fc-v5796",
+  "node": "v22.24.0",
+  "network": "Cloud container; all outbound HTTPS passes through an egress proxy.",
+  "base": "http://localhost:4181/",
+  "chromium": "159.0.8154.112",
+  "userAgent": "static-wikibase-reader-eval/0.1 (+https://github.com/rubensworks/static-wikibase-reader.js; automated test run by an AI agent) AI-Scraper",
+  "orcid": "0000-0001-9488-1870",
+  "runs": 2,
+  "cap": 20
+}

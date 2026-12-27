@@ -2,7 +2,7 @@ import type * as RDF from '@rdfjs/types';
 import { config, dataUrl } from './config.ts';
 import type { Source } from './engine.ts';
 import { getEngine, hdtSource, wikidataSource } from './engine.ts';
-import { loggedFetch } from './log.ts';
+import { budgetedFetch, loggedFetch } from './log.ts';
 
 export interface Example {
   id: string;
@@ -54,20 +54,7 @@ export const snapshotMode = (): 'memory' | 'ranges' =>
 export const snapshotSource = (): Promise<RDF.Source> =>
   snapshotMode() === 'ranges' ? hdtSource() as Promise<RDF.Source> : snapshotInMemory();
 
-/** The most requests to Wikidata that one query may send, so that a query that turns out unselective stops early. */
-export const WIKIDATA_BUDGET = 60;
-
-function budgetedFetch(): typeof fetch {
-  const origin = new URL(config.wikidata.sparqlEndpoint).origin;
-  let used = 0;
-  return (input, init) => {
-    const url = input instanceof Request ? input.url : String(input);
-    if (url.startsWith(origin) && ++used > WIKIDATA_BUDGET) {
-      return Promise.reject(new Error(`Stopped: the query needed more than ${WIKIDATA_BUDGET} requests to Wikidata`));
-    }
-    return loggedFetch(input, init);
-  };
-}
+export { WIKIDATA_BUDGET } from './log.ts';
 
 async function context(wikidata: boolean, signal?: AbortSignal): Promise<Record<string, unknown>> {
   const sources: Source[] = [ await snapshotSource() ];

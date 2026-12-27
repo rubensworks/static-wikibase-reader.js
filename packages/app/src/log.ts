@@ -1,7 +1,7 @@
 import { config } from './config.ts';
 import { unboundedQuery } from './guard.ts';
 
-export type SourceName = 'entity-doc' | 'hdt' | 'wikidata' | 'search' | 'other';
+export type SourceName = 'entity-doc' | 'hdt' | 'wikidata' | 'search' | 'orcid' | 'other';
 
 export interface RequestEntry {
   source: SourceName;
@@ -62,9 +62,15 @@ export function mark(name: string): void {
   notify();
 }
 
-function classify(url: string): SourceName {
-  if (url.startsWith(new URL(config.wikidata.sparqlEndpoint).origin)) {
+export const wikidataEndpoints: string[] = [ config.wikidata.sparqlEndpoint, ...Object.values(config.wikidata.graphEndpoints) ];
+const wikidataOrigins = new Set(wikidataEndpoints.map(endpoint => new URL(endpoint).origin));
+
+export function sourceOf(url: string): SourceName {
+  if (wikidataOrigins.has(new URL(url, location.href).origin)) {
     return 'wikidata';
+  }
+  if (url.startsWith('https://pub.orcid.org/')) {
+    return 'orcid';
   }
   if (url.includes('/data/entity/')) {
     return 'entity-doc';
@@ -130,20 +136,20 @@ async function requestKey(input: RequestInfo | URL, init?: RequestInit): Promise
 }
 
 /**
- * fetch with logging per source. Immutable snapshot files and Wikidata answers are cached for the session,
- * so that the several queries of one page share a single download.
+ * fetch with logging per source. With cache, immutable snapshot files and Wikidata answers are cached for the
+ * session, so that the several queries of one page share a single download.
  */
-export const loggedFetch: typeof fetch = async(input, init) => {
+export const makeLoggedFetch = (options: { cache: boolean }): typeof fetch => async(input, init) => {
   const url = input instanceof Request ? input.url : String(input);
-  const source = classify(url);
+  const source = sourceOf(url);
   const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
   const range = headers.get('range') ?? undefined;
-  const cacheable = !range && (source === 'entity-doc' || source === 'wikidata');
+  const cacheable = options.cache && !range && (source === 'entity-doc' || source === 'wikidata');
   const key = cacheable ? await requestKey(input, init) : '';
   const start = performance.now();
   // Comunica dereferences a SPARQL endpoint for its service description whenever there is more than one source.
   // For Wikidata that is a 19.6 MB document the app does not use, since the source type is forced and COUNTs are off.
-  if (source === 'wikidata' && url === config.wikidata.sparqlEndpoint && (init?.method ?? 'GET') === 'GET') {
+  if (source === 'wikidata' && wikidataEndpoints.includes(url) && (init?.method ?? 'GET') === 'GET') {
     log.requests.push({ source, url, method: 'GET', status: 200, bytes: 0, ms: 0, start, cached: false, skipped: true });
     return new Response('', { status: 200, headers: { 'content-type': 'text/turtle' } });
   }
@@ -213,3 +219,19 @@ export const loggedFetch: typeof fetch = async(input, init) => {
   }
   return new Response(result.body.slice(0), { status: result.status, headers: result.headers });
 };
+
+export const loggedFetch = makeLoggedFetch({ cache: true });
+
+/** The most requests to Wikidata that one query may send, so that a query that turns out unselective stops early. */
+export const WIKIDATA_BUDGET = 60;
+
+export function budgetedFetch(base: typeof fetch = loggedFetch): typeof fetch {
+  let used = 0;
+  return (input, init) => {
+    const url = input instanceof Request ? input.url : String(input);
+    if (sourceOf(url) === 'wikidata' && ++used > WIKIDATA_BUDGET) {
+      return Promise.reject(new Error(`Stopped: the query needed more than ${WIKIDATA_BUDGET} requests to Wikidata`));
+    }
+    return base(input, init);
+  };
+}

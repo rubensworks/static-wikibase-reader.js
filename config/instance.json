@@ -32,6 +32,10 @@
   "formatterUrlProperty": "P16",
   "wikidata": {
     "sparqlEndpoint": "https://query.wikidata.org/sparql",
+    "graphEndpoints": {
+      "main": "https://query-next.wikidata.org/sparql",
+      "scholarly": "https://query-scholarly-next.wikidata.org/sparql"
+    },
     "entityBase": "http://www.wikidata.org/entity/",
     "pageBase": "https://www.wikidata.org/wiki/",
     "link": {

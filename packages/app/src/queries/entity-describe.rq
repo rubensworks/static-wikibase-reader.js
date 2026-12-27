@@ -1,4 +1,0 @@
-# All triples of one entity. Subject-bound, so that over HDT only the strings of this entity are read.
-SELECT ?p ?o WHERE {
-  {{entity}} ?p ?o .
-}

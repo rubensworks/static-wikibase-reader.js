@@ -76,7 +76,7 @@ function documentSource(id: string): Promise<RDF.Source> {
   return doc;
 }
 
-export async function localSource(backend: Backend, id?: string): Promise<Source> {
+export async function localSource(backend: Backend, id?: string): Promise<RDF.Source> {
   return backend === 'a' && id ? await documentSource(id) : await hdtSource();
 }
 

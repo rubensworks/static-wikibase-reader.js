@@ -1,9 +1,9 @@
 import type * as RDF from '@rdfjs/types';
 import type { Backend } from './config.ts';
 import { config, iri } from './config.ts';
-import type { Source } from './engine.ts';
-import { EntityLoadError, getEngine, localSource, select, term, wikidataSource } from './engine.ts';
+import { EntityLoadError, localSource, select, term, wikidataSource } from './engine.ts';
 import { mark } from './log.ts';
+import { triplesOf } from './lookup.ts';
 
 export { EntityLoadError } from './engine.ts';
 
@@ -76,10 +76,6 @@ const RANK: Record<string, Statement['rank']> = {
   [`${WB}DeprecatedRank`]: 'deprecated',
 };
 
-function pid(property: RDF.Term): string {
-  return iri.idOf(property.value) ?? property.value;
-}
-
 /** Rows of OPTIONAL value nodes can repeat a snak; this keeps one per distinct value. */
 function dedupe<T>(items: T[], key: (item: T) => string): T[] {
   const seen = new Map<string, T>();
@@ -94,16 +90,12 @@ function dedupe<T>(items: T[], key: (item: T) => string): T[] {
 
 const snakKey = (s: Snak): string => `${s.property} ${s.value?.termType}:${s.value?.value} ${s.novalue ? 'novalue' : ''}`;
 
-export async function loadLabels(iris: string[], sources: Source[]): Promise<Map<string, Literal[]>> {
+const RDFS_LABEL = 'http://www.w3.org/2000/01/rdf-schema#label';
+
+export async function loadLabels(iris: string[], source: RDF.Source): Promise<Map<string, Literal[]>> {
   const out = new Map<string, Literal[]>();
-  if (iris.length === 0) {
-    return out;
-  }
-  const rows = await select('labels', { values: iris.map(term.iri).join(' ') }, sources);
-  for (const row of rows) {
-    const list = out.get(row.entity.value) ?? [];
-    list.push(asLiteral(row.label));
-    out.set(row.entity.value, list);
+  for (const [ entity, triples ] of await triplesOf(source, iris, [ RDFS_LABEL ])) {
+    out.set(entity, triples.map(([ , o ]) => asLiteral(o)));
   }
   return out;
 }
@@ -143,7 +135,7 @@ interface EntityInfo {
 /** Labels, datatypes and formatter URLs of entities in the snapshot, which is immutable, so kept for the session. */
 const infoCache = new WeakMap<object, Map<string, EntityInfo>>();
 
-async function loadInfo(iris: Iterable<string>, source: Source): Promise<void> {
+async function loadInfo(iris: Iterable<string>, source: RDF.Source): Promise<void> {
   const cache = infoCache.get(source) ?? new Map<string, EntityInfo>();
   infoCache.set(source, cache);
   const missing = [ ...new Set(iris) ].filter(i => !cache.has(i));
@@ -151,38 +143,20 @@ async function loadInfo(iris: Iterable<string>, source: Source): Promise<void> {
     return;
   }
   const formatterPredicate = `${config.rdf.prop}direct/${config.formatterUrlProperty ?? 'P0'}`;
-  const rows = await select('entity-info', {
-    values: missing.map(term.iri).join(' '),
-    formatterPredicate: term.iri(formatterPredicate),
-  }, [ source ]);
+  const found = await triplesOf(source, missing, [ RDFS_LABEL, `${WB}propertyType`, formatterPredicate ]);
   for (const i of missing) {
-    cache.set(i, { labels: [] });
-  }
-  for (const row of rows) {
-    const info = cache.get(row.entity.value)!;
-    if (row.kind.value === 'label') {
-      info.labels.push(asLiteral(row.value));
-    } else if (row.kind.value === 'datatype') {
-      info.datatype = row.value.value.replace(WB, '');
-    } else {
-      info.formatter = row.value.value;
+    const info: EntityInfo = { labels: [] };
+    for (const [ p, o ] of found.get(i) ?? []) {
+      if (p === RDFS_LABEL) {
+        info.labels.push(asLiteral(o));
+      } else if (p === formatterPredicate) {
+        info.formatter = o.value;
+      } else {
+        info.datatype = o.value.replace(WB, '');
+      }
     }
+    cache.set(i, info);
   }
-}
-
-/** Triples of a batch of nodes, grouped by subject. */
-async function describe(nodes: Iterable<string>, sources: Source[]): Promise<Map<string, [string, RDF.Term][]>> {
-  const out = new Map<string, [string, RDF.Term][]>();
-  const list = [ ...new Set(nodes) ];
-  if (list.length === 0) {
-    return out;
-  }
-  for (const row of await select('nodes-describe', { values: list.map(term.iri).join(' ') }, sources)) {
-    const triples = out.get(row.s.value) ?? [];
-    triples.push([ row.p.value, row.o ]);
-    out.set(row.s.value, triples);
-  }
-  return out;
 }
 
 const RDF_TYPE = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type';
@@ -250,15 +224,13 @@ function snaksOf(
 }
 
 /**
- * Loads everything the read view of one entity needs, through named queries over the local source only.
- * Every query is bound to known subjects, so that over HDT only the strings it needs are read: the entity's
- * triples, then those of its statements, then of its references and value nodes, with labels alongside.
+ * Loads everything the read view of one entity needs from the local source only, by subject lookups,
+ * so that over HDT only the strings it needs are read: the entity's triples, then those of its statements,
+ * then of its references and value nodes, with labels alongside.
  */
 export async function loadEntity(id: string, backend: Backend): Promise<EntityView> {
-  getEngine().catch(() => undefined);
   const source = await localSource(backend, id);
-  const sources = [ source ];
-  const own = await select('entity-describe', { entity: term.iri(iri.entity(id)) }, sources);
+  const own = (await triplesOf(source, [ iri.entity(id) ])).get(iri.entity(id)) ?? [];
   if (own.length === 0) {
     throw new EntityLoadError(`No triples for ${id}`, true);
   }
@@ -274,14 +246,14 @@ export async function loadEntity(id: string, backend: Backend): Promise<EntityVi
     externalIris: [],
   };
   const statements = new Map<string, Statement>();
-  for (const { p, o } of own) {
-    const termKind = TERMS[p.value];
-    const role = roleOf(p.value);
+  for (const [ p, o ] of own) {
+    const termKind = TERMS[p];
+    const role = roleOf(p);
     if (termKind) {
       view[termKind].push(asLiteral(o));
-    } else if (p.value === 'http://www.w3.org/2002/07/owl#sameAs') {
+    } else if (p === 'http://www.w3.org/2002/07/owl#sameAs') {
       view.redirect = iri.idOf(o.value);
-    } else if (p.value === `${WB}propertyType`) {
+    } else if (p === `${WB}propertyType`) {
       view.datatype = o.value.replace(WB, '');
     } else if (role?.role === 'claim' && o.termType === 'NamedNode') {
       statements.set(o.value, {
@@ -304,7 +276,7 @@ export async function loadEntity(id: string, backend: Backend): Promise<EntityVi
   ]);
   const mains = [ ...statements.values() ].map(s => s.main);
   const [ statementTriples ] = await Promise.all([
-    describe(statements.keys(), sources),
+    triplesOf(source, statements.keys()),
     loadInfo(entityIris(mains), source),
   ]);
   const referencesOf = new Map<string, string[]>();
@@ -333,7 +305,7 @@ export async function loadEntity(id: string, backend: Backend): Promise<EntityVi
   const referenceIris = [ ...new Set([ ...referencesOf.values() ].flat()) ];
   const qualifiers = [ ...statements.values() ].flatMap(s => s.qualifiers);
   const [ nodeTriples ] = await Promise.all([
-    describe([ ...referenceIris, ...valueNodes ], sources),
+    triplesOf(source, [ ...referenceIris, ...valueNodes ]),
     loadInfo([ ...entityIris(mains), ...entityIris(qualifiers) ], source),
   ]);
   const references = new Map<string, Reference>();
@@ -355,7 +327,7 @@ export async function loadEntity(id: string, backend: Backend): Promise<EntityVi
   const units = (nodes: Map<string, [string, RDF.Term][]>): string[] => [ ...nodes.values() ].flat()
     .filter(([ p, o ]) => p === `${WB}quantityUnit` && o.termType === 'NamedNode' && iri.idOf(o.value)).map(([ , o ]) => o.value);
   const [ referenceNodeTriples ] = await Promise.all([
-    describe([ ...referenceValueNodes ].filter(n => !nodeTriples.has(n)), sources),
+    triplesOf(source, [ ...referenceValueNodes ].filter(n => !nodeTriples.has(n))),
     loadInfo([ ...entityIris(snaks), ...units(nodeTriples) ], source),
   ]);
   await loadInfo(units(referenceNodeTriples), source);
@@ -400,12 +372,12 @@ export async function loadEntity(id: string, backend: Backend): Promise<EntityVi
 const directClaimCache = new Map<string, string>();
 
 /** Resolves the direct-claim predicate of properties from the data, through wikibase:directClaim. */
-export async function directClaims(pids: string[], sources: Source[]): Promise<Map<string, string>> {
+export async function directClaims(pids: string[], source: RDF.Source): Promise<Map<string, string>> {
   const missing = pids.filter(p => !directClaimCache.has(p));
   if (missing.length > 0) {
-    const rows = await select('direct-claims', { values: missing.map(p => term.iri(iri.entity(p))).join(' ') }, sources);
-    for (const row of rows) {
-      directClaimCache.set(pid(row.property), row.direct.value);
+    const found = await triplesOf(source, missing.map(p => iri.entity(p)), [ `${WB}directClaim` ]);
+    for (const [ property, triples ] of found) {
+      directClaimCache.set(iri.idOf(property) ?? property, triples[0][1].value);
     }
   }
   const out = new Map<string, string>();
@@ -429,7 +401,7 @@ export interface WikidataPanel {
 export async function loadWikidataPanel(id: string, backend: Backend): Promise<WikidataPanel | undefined> {
   const local = await localSource(backend, id);
   const link = config.wikidata.link.property;
-  const predicates = await directClaims([ link ], [ local ]);
+  const predicates = await directClaims([ link ], local);
   const params = {
     entity: term.iri(iri.entity(id)),
     linkPredicate: term.iri(predicates.get(link)!),
@@ -489,7 +461,7 @@ export async function loadWhatLinksHere(id: string): Promise<{ links: LinkingEnt
   const sources = [ await localSource('b') ];
   const rows = await select('what-links-here', { entity: term.iri(iri.entity(id)) }, sources);
   const links = rows.map(r => ({ entity: r.entity.value, property: r.property.value }));
-  const labels = await loadLabels([ ...new Set(links.flatMap(l => [ l.entity, l.property ])) ], sources);
+  const labels = await loadLabels([ ...new Set(links.flatMap(l => [ l.entity, l.property ])) ], sources[0]);
   return { links, labels };
 }
 
@@ -510,7 +482,7 @@ export async function loadList(listId: string): Promise<ListRow[]> {
   const local = await localSource('b');
   const link = config.wikidata.link.property;
   const pids = list.instanceOfProperty ? [ link, list.instanceOfProperty ] : [ link ];
-  const predicates = await directClaims(pids, [ local ]);
+  const predicates = await directClaims(pids, local);
   const params: Record<string, string> = {
     linkPredicate: term.iri(predicates.get(link)!),
     wikidataEntityBase: term.literal(config.wikidata.entityBase),

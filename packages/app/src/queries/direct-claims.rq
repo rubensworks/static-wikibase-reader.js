@@ -1,6 +1,0 @@
-# The direct-claim predicate of each property, read from the data through the Wikibase ontology.
-PREFIX wikibase: <http://wikiba.se/ontology#>
-SELECT ?property ?direct WHERE {
-  VALUES ?property { {{values}} }
-  ?property wikibase:directClaim ?direct .
-}

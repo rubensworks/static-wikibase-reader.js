@@ -44,6 +44,17 @@ test('backend A loads one entity document per page', async({ page }) => {
   expect(summary.hdt).toBeUndefined();
 });
 
+test('backend A reads an entity without a Wikidata link without loading the query engine', async({ page }) => {
+  await blockWikidata(page);
+  const scripts: string[] = [];
+  page.on('request', r => r.resourceType() === 'script' && scripts.push(new URL(r.url()).pathname));
+  await page.goto('./#/entity/Q10');
+  await expect(page.locator('main')).toHaveAttribute('data-ready', 'true');
+  await expect(page.locator('.wikidata')).toHaveAttribute('data-wikidata', 'none');
+  expect(scripts.some(s => s.includes('/assets/'))).toBe(true);
+  expect(scripts.filter(s => /\/comunica-[\w-]+\.js$/u.test(s))).toEqual([]);
+});
+
 test('navigating in the app never shows the previous entity under the new ID', async({ page }) => {
   await blockWikidata(page);
   await page.goto('./#/entity/Q1');
